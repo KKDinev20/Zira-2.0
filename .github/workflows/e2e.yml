@@ -5,12 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Check these four against your repo before the first run
 env:
   DOTNET_VERSION: "8.0.x"
-  WEB_PROJECT: Zira.Presentation/Zira.Presentation.csproj
-  DATA_PROJECT: Zira.Data/Zira.Data.csproj
-  E2E_DIR: Zira.EndToEndTests
 
 jobs:
   cypress:
@@ -22,7 +18,6 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          # Throwaway database that only exists during this job, so this is not a real secret
           MSSQL_SA_PASSWORD: "Ci_Only_Passw0rd!"
         ports:
           - 1433:1433
@@ -30,7 +25,6 @@ jobs:
     env:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=ZiraE2E;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True"
-      # CI-only test account, created by the app on startup (see the Program.cs snippet)
       E2E__SeedUserEmail: e2e@zira.test
       E2E__SeedUserPassword: "E2e_Only_Passw0rd!"
       CYPRESS_TEST_USER_EMAIL: e2e@zira.test
@@ -39,6 +33,25 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Locate projects
+        run: |
+          echo "Projects in this repo:"
+          git ls-files '*.csproj'
+
+          web=$(git ls-files '*Zira.Presentation.csproj' | head -n 1)
+          data=$(git ls-files '*Zira.Data.csproj' | head -n 1)
+          e2e=$(git ls-files '*cypress.config.js' | grep -v node_modules | head -n 1)
+
+          if [ -z "$web" ] || [ -z "$data" ] || [ -z "$e2e" ]; then
+            echo "::error::Could not find Zira.Presentation.csproj, Zira.Data.csproj or cypress.config.js (see the list above)"
+            exit 1
+          fi
+
+          echo "WEB_PROJECT=$web" >> "$GITHUB_ENV"
+          echo "DATA_PROJECT=$data" >> "$GITHUB_ENV"
+          echo "E2E_DIR=$(dirname "$e2e")" >> "$GITHUB_ENV"
+          echo "Web: $web | Data: $data | Cypress: $(dirname "$e2e")"
 
       - uses: actions/setup-dotnet@v4
         with:
