@@ -1,88 +1,100 @@
 name: End-to-end tests
-
+ 
 on:
   push:
     branches: [main]
   pull_request:
-
+ 
 env:
   DOTNET_VERSION: "8.0.x"
-
+ 
 jobs:
   cypress:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
+ 
     services:
       sql:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
+          # Throwaway database that only exists during this job, so this is not a real secret
           MSSQL_SA_PASSWORD: "Ci_Only_Passw0rd!"
         ports:
           - 1433:1433
-
+ 
     env:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=ZiraE2E;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True"
+      # appsettings.json isn't in the repo, so settings come from here. No emails from CI.
+      SendGrid__Enabled: "false"
+      SendGrid__EnableEmailSending: "false"
+      SendGrid__ApiKey: ""
+      # CI-only test account, created by the app on startup (see the Program.cs snippet)
       E2E__SeedUserEmail: e2e@zira.test
       E2E__SeedUserPassword: "E2e_Only_Passw0rd!"
       CYPRESS_TEST_USER_EMAIL: e2e@zira.test
       CYPRESS_TEST_USER_PASSWORD: "E2e_Only_Passw0rd!"
       CYPRESS_BASE_URL: http://localhost:5148
-
+ 
     steps:
       - uses: actions/checkout@v4
-
+ 
+      # Find the projects wherever they are in the repo, so no paths are hard-coded
       - name: Locate projects
         run: |
           echo "Projects in this repo:"
           git ls-files '*.csproj'
-
+ 
           web=$(git ls-files '*Zira.Presentation.csproj' | head -n 1)
           data=$(git ls-files '*Zira.Data.csproj' | head -n 1)
           e2e=$(git ls-files '*cypress.config.js' | grep -v node_modules | head -n 1)
-
+ 
           if [ -z "$web" ] || [ -z "$data" ] || [ -z "$e2e" ]; then
             echo "::error::Could not find Zira.Presentation.csproj, Zira.Data.csproj or cypress.config.js (see the list above)"
             exit 1
           fi
-
+ 
           echo "WEB_PROJECT=$web" >> "$GITHUB_ENV"
           echo "DATA_PROJECT=$data" >> "$GITHUB_ENV"
           echo "E2E_DIR=$(dirname "$e2e")" >> "$GITHUB_ENV"
           echo "Web: $web | Data: $data | Cypress: $(dirname "$e2e")"
-
+ 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-
+ 
       - name: Build
         run: dotnet build "$WEB_PROJECT" --configuration Release
-
+ 
       - name: Create database (retries until SQL Server is up)
         run: |
-          dotnet tool install --global dotnet-ef
+          # dotnet-ef must match the project's EF Core major version (the latest tool needs a newer .NET)
+          ef_major=$(git ls-files '*.csproj' '*Directory.Packages.props' | xargs grep -hoP 'Microsoft\.EntityFrameworkCore[\w.]*"\s+Version="\K\d+' | sort -n | tail -n 1 || true)
+          ef_major=${ef_major:-8}
+          echo "Installing dotnet-ef ${ef_major}.*"
+          dotnet tool install --global dotnet-ef --version "${ef_major}.*"
+ 
           for i in $(seq 1 20); do
             if dotnet ef database update --project "$DATA_PROJECT" --startup-project "$WEB_PROJECT" --configuration Release --no-build; then
               exit 0
             fi
-            echo "SQL Server not ready yet, retrying in 5s ($i/20)"
+            echo "Migration failed (SQL Server may still be starting). Retrying in 5s ($i/20)"
             sleep 5
           done
           exit 1
-
+ 
       - name: Start the app
         run: |
           nohup dotnet run --project "$WEB_PROJECT" --configuration Release --no-build \
             --urls http://localhost:5148 > app.log 2>&1 &
-
+ 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ${{ env.E2E_DIR }}/package-lock.json
-
+ 
       - name: Run Cypress
         uses: cypress-io/github-action@v6
         with:
@@ -90,7 +102,7 @@ jobs:
           wait-on: http://localhost:5148
           wait-on-timeout: 120
           browser: chrome
-
+ 
       - name: Upload screenshots and app log
         if: failure()
         uses: actions/upload-artifact@v4
@@ -100,3 +112,4 @@ jobs:
             ${{ env.E2E_DIR }}/cypress/screenshots
             app.log
           if-no-files-found: ignore
+ 
