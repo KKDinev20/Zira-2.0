@@ -2,9 +2,9 @@ describe('Authentication', () => {
   // An id that doesn't belong to the test user (and doesn't need to exist)
   const foreignTransactionId = '6febe36d-0b35-4087-8120-e6fb48a6f3d2'
 
+  // No cy.clearCookies()/cy.clearLocalStorage() here: Cypress already clears both between tests,
+  // and calling them before the first visit crashed the run in CI ("* is not a valid URL").
   beforeEach(() => {
-    cy.clearCookies()
-    cy.clearLocalStorage()
     cy.useCulture()
   })
 

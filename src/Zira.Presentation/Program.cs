@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Zira.Data;
+using Zira.Data.Enums;
 using Zira.Data.Models;
 using Zira.Presentation;
 using Zira.Services;
@@ -69,9 +71,16 @@ if (!string.IsNullOrEmpty(seedEmail))
 {
     using var scope = app.Services.CreateScope();
     var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-
+    var db = scope.ServiceProvider.GetRequiredService<EntityContext>();
+ 
     if (await users.FindByEmailAsync(seedEmail) == null)
     {
+        if (!await db.Currencies.AnyAsync(c => c.Code == "BGN"))
+        {
+            db.Currencies.Add(new Zira.Data.Models.Currency { Code = "BGN", Name = "Bulgarian Lev", Symbol = "лв." });
+            await db.SaveChangesAsync();
+        }
+ 
         var user = new ApplicationUser
         {
             UserName = seedEmail,
@@ -82,18 +91,62 @@ if (!string.IsNullOrEmpty(seedEmail))
             Birthday = new DateTime(2000, 1, 1),
             PreferredCurrencyCode = "BGN",
         };
-
+ 
         var result = await users.CreateAsync(user, app.Configuration["E2E:SeedUserPassword"]!);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException(
                 "Could not create the E2E user: " + string.Join("; ", result.Errors.Select(e => e.Description)));
         }
-
-        // If Policies.UserPolicy requires a role, add it here, e.g.:
+ 
         // await users.AddToRoleAsync(user, "User");
+ 
+        var today = DateTime.UtcNow.Date;
+        var expenses = new (Categories Category, decimal Amount)[]
+        {
+            (Categories.Food, 320m),
+            (Categories.Utilities, 150m),
+            (Categories.Transportation, 90m),
+            (Categories.Entertainment, 60m),
+        };
+        var counter = 0;
+ 
+        for (var monthsBack = 5; monthsBack >= 0; monthsBack--)
+        {
+            var monthStart = new DateTime(today.Year, today.Month, 1).AddMonths(-monthsBack);
+            var date = monthsBack == 0 ? new DateTime(Math.Min(today.Ticks, monthStart.AddDays(4).Ticks)) : monthStart.AddDays(9);
+ 
+            db.Transactions.Add(new Zira.Data.Models.Transaction
+            {
+                Id = Guid.NewGuid(),
+                TransactionId = $"{date:yyyyMMdd}{++counter:D6}",
+                UserId = user.Id,
+                Type = TransactionType.Income,
+                Amount = 2000m,
+                Date = date,
+                CurrencyCode = "BGN",
+            });
+ 
+            foreach (var (category, amount) in expenses)
+            {
+                db.Transactions.Add(new Zira.Data.Models.Transaction
+                {
+                    Id = Guid.NewGuid(),
+                    TransactionId = $"{date:yyyyMMdd}{++counter:D6}",
+                    UserId = user.Id,
+                    Type = TransactionType.Expense,
+                    Category = category,
+                    Amount = amount,
+                    Date = date,
+                    CurrencyCode = "BGN",
+                });
+            }
+        }
+ 
+        await db.SaveChangesAsync();
     }
 }
+
 
 await app.PrepareAsync();
 
