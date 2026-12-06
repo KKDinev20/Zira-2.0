@@ -127,99 +127,85 @@ public class TransactionServiceTests
         addedTransaction.CurrencyCode.Should().Be("USD"); 
     }
     
+    // Budget spending is calculated by BudgetService from the transactions.
+    // TransactionService must never change the stored budget limit (that counted every expense twice).
     [Fact]
-    public async Task AddExpenseTransaction_ShouldReduceBudget()
+    public async Task AddExpenseTransaction_ShouldNotChangeStoredBudgetLimit()
     {
         var userId = Guid.NewGuid();
         var dbContext = TestHelpers.CreateDbContext();
-        var idService = TestHelpers.CreateIdGenerationService();
-        var currencyConverter = TestHelpers.CreateCurrencyConverterService();
-        var mockUserManager = TestHelpers.CreateMockUserManager();
+        await SeedUsdAndBudgetAsync(dbContext, userId, Categories.Food, 200);
 
-        await dbContext.Currencies.AddAsync(new Data.Models.Currency
-        {
-            Code = "USD",
-            Name = "US Dollar",
-            Symbol = "$"
-        });
-        await dbContext.SaveChangesAsync();
+        var service = CreateService(dbContext);
 
-        var category = Categories.Food;
-        var budget = new Data.Models.Budget
-        {
-            UserId = userId,
-            Amount = 200,
-            Category = category,
-            Month = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1),
-            CurrencyCode = "USD"
-        };
-        await dbContext.Budgets.AddAsync(budget);
-        await dbContext.SaveChangesAsync();
+        await service.AddTransactionAsync(NewExpense(Categories.Food, 50), userId);
 
-        var service = new TransactionService(dbContext, idService, currencyConverter, mockUserManager);
-
-        var expense = new Data.Models.Transaction
-        {
-            Amount = 50,
-            Type = TransactionType.Expense,
-            Category = category,
-            Date = DateTime.UtcNow,
-            CurrencyCode = "USD",
-        };
-
-        await service.AddTransactionAsync(expense, userId);
-
-        var updatedBudget = await dbContext.Budgets.FirstOrDefaultAsync(b => b.UserId == userId && b.Category == category);
-        updatedBudget.Should().NotBeNull();
-        updatedBudget.Amount.Should().Be(150);
+        var budget = await dbContext.Budgets.SingleAsync(b => b.UserId == userId);
+        budget.Amount.Should().Be(200);
+        (await dbContext.Transactions.CountAsync(t => t.UserId == userId)).Should().Be(1);
     }
 
-    
     [Fact]
-    public async Task AddExpenseTransaction_ShouldFailIfOverBudget()
+    public async Task AddExpenseTransaction_OverBudget_ShouldStillBeSaved()
     {
         var userId = Guid.NewGuid();
         var dbContext = TestHelpers.CreateDbContext();
-        var idService = TestHelpers.CreateIdGenerationService();
-        var currencyConverter = TestHelpers.CreateCurrencyConverterService();
-        var mockUserManager = TestHelpers.CreateMockUserManager();
+        await SeedUsdAndBudgetAsync(dbContext, userId, Categories.Entertainment, 30);
 
-        await dbContext.Currencies.AddAsync(new Data.Models.Currency
-        {
-            Code = "USD",
-            Name = "US Dollar",
-            Symbol = "$"
-        });
-        await dbContext.SaveChangesAsync();
+        var service = CreateService(dbContext);
 
-        var category = Categories.Entertainment;
-        var budget = new Data.Models.Budget
-        {
-            UserId = userId,
-            Amount = 30, 
-            Category = category,
-            Month = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1),
-            CurrencyCode = "USD"
-        };
-        await dbContext.Budgets.AddAsync(budget);
-        await dbContext.SaveChangesAsync();
+        var act = () => service.AddTransactionAsync(NewExpense(Categories.Entertainment, 100), userId);
 
-        var service = new TransactionService(dbContext, idService, currencyConverter, mockUserManager);
-
-        var expensiveTransaction = new Data.Models.Transaction
-        {
-            Amount = 100, 
-            Type = TransactionType.Expense,
-            Category = category,
-            Date = DateTime.UtcNow,
-            CurrencyCode = "USD",
-        };
-
-        Func<Task> action = async () => await service.AddTransactionAsync(expensiveTransaction, userId);
-        await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("Expense exceeds budget!");
+        await act.Should().NotThrowAsync();
+        (await dbContext.Transactions.SingleAsync(t => t.UserId == userId)).Amount.Should().Be(100);
+        (await dbContext.Budgets.SingleAsync(b => b.UserId == userId)).Amount.Should().Be(30);
     }
 
+    [Fact]
+    public async Task UpdateExpenseTransaction_ShouldNotChangeStoredBudgetLimit()
+    {
+        var userId = Guid.NewGuid();
+        var transactionId = Guid.NewGuid();
+        var dbContext = TestHelpers.CreateDbContext();
+        await SeedUsdAndBudgetAsync(dbContext, userId, Categories.Food, 200);
 
+        var existing = NewExpense(Categories.Food, 50);
+        existing.Id = transactionId;
+        existing.UserId = userId;
+        dbContext.Transactions.Add(existing);
+        await dbContext.SaveChangesAsync();
+
+        var service = CreateService(dbContext);
+
+        var changed = NewExpense(Categories.Food, 80);
+        changed.Id = transactionId;
+        await service.UpdateTransactionAsync(changed, userId);
+
+        (await dbContext.Budgets.SingleAsync(b => b.UserId == userId)).Amount.Should().Be(200);
+        (await dbContext.Transactions.FindAsync(transactionId))!.Amount.Should().Be(80);
+    }
+
+    [Fact]
+    public async Task DeleteExpenseTransaction_ShouldNotChangeStoredBudgetLimit()
+    {
+        var userId = Guid.NewGuid();
+        var transactionId = Guid.NewGuid();
+        var dbContext = TestHelpers.CreateDbContext();
+        await SeedUsdAndBudgetAsync(dbContext, userId, Categories.Food, 200);
+
+        var existing = NewExpense(Categories.Food, 50);
+        existing.Id = transactionId;
+        existing.UserId = userId;
+        dbContext.Transactions.Add(existing);
+        await dbContext.SaveChangesAsync();
+
+        var service = CreateService(dbContext);
+
+        await service.DeleteTransactionAsync(transactionId, userId);
+
+        (await dbContext.Budgets.SingleAsync(b => b.UserId == userId)).Amount.Should().Be(200);
+        (await dbContext.Transactions.FindAsync(transactionId)).Should().BeNull();
+    }
 
     [Fact]
     public async Task DeleteTransactionAsync_ShouldRemoveTransaction()
@@ -295,5 +281,70 @@ public class TransactionServiceTests
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
         (await dbContext.Transactions.FindAsync(transactionId))!.Amount.Should().Be(100);
+    }
+
+    [Fact]
+    public async Task DeleteTransactionAsync_OnOtherUsersTransaction_ShouldNotDelete()
+    {
+        var ownerId = Guid.NewGuid();
+        var attackerId = Guid.NewGuid();
+        var transactionId = Guid.NewGuid();
+        var dbContext = TestHelpers.CreateDbContext();
+
+        dbContext.Transactions.Add(new Data.Models.Transaction
+            { Id = transactionId, UserId = ownerId, Amount = 100, Date = DateTime.UtcNow });
+        await dbContext.SaveChangesAsync();
+
+        var service = CreateService(dbContext);
+
+        await service.DeleteTransactionAsync(transactionId, attackerId);
+
+        (await dbContext.Transactions.FindAsync(transactionId)).Should().NotBeNull();
+    }
+
+    private static TransactionService CreateService(Zira.Data.EntityContext dbContext)
+    {
+        return new TransactionService(
+            dbContext,
+            TestHelpers.CreateIdGenerationService(),
+            TestHelpers.CreateCurrencyConverterService(),
+            TestHelpers.CreateMockUserManager());
+    }
+
+    private static Data.Models.Transaction NewExpense(Categories category, decimal amount)
+    {
+        return new Data.Models.Transaction
+        {
+            Amount = amount,
+            Type = TransactionType.Expense,
+            Category = category,
+            Date = DateTime.UtcNow,
+            CurrencyCode = "USD",
+        };
+    }
+
+    private static async Task SeedUsdAndBudgetAsync(
+        Zira.Data.EntityContext dbContext,
+        Guid userId,
+        Categories category,
+        decimal limit)
+    {
+        await dbContext.Currencies.AddAsync(new Data.Models.Currency
+        {
+            Code = "USD",
+            Name = "US Dollar",
+            Symbol = "$",
+        });
+
+        await dbContext.Budgets.AddAsync(new Data.Models.Budget
+        {
+            UserId = userId,
+            Amount = limit,
+            Category = category,
+            Month = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1),
+            CurrencyCode = "USD",
+        });
+
+        await dbContext.SaveChangesAsync();
     }
 }

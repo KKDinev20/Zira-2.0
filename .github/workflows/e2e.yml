@@ -1,0 +1,89 @@
+name: End-to-end tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Check these four against your repo before the first run
+env:
+  DOTNET_VERSION: "8.0.x"
+  WEB_PROJECT: Zira.Presentation/Zira.Presentation.csproj
+  DATA_PROJECT: Zira.Data/Zira.Data.csproj
+  E2E_DIR: Zira.EndToEndTests
+
+jobs:
+  cypress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Throwaway database that only exists during this job, so this is not a real secret
+          MSSQL_SA_PASSWORD: "Ci_Only_Passw0rd!"
+        ports:
+          - 1433:1433
+
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=ZiraE2E;User Id=sa;Password=Ci_Only_Passw0rd!;TrustServerCertificate=True"
+      # CI-only test account, created by the app on startup (see the Program.cs snippet)
+      E2E__SeedUserEmail: e2e@zira.test
+      E2E__SeedUserPassword: "E2e_Only_Passw0rd!"
+      CYPRESS_TEST_USER_EMAIL: e2e@zira.test
+      CYPRESS_TEST_USER_PASSWORD: "E2e_Only_Passw0rd!"
+      CYPRESS_BASE_URL: http://localhost:5148
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Build
+        run: dotnet build "$WEB_PROJECT" --configuration Release
+
+      - name: Create database (retries until SQL Server is up)
+        run: |
+          dotnet tool install --global dotnet-ef
+          for i in $(seq 1 20); do
+            if dotnet ef database update --project "$DATA_PROJECT" --startup-project "$WEB_PROJECT" --configuration Release --no-build; then
+              exit 0
+            fi
+            echo "SQL Server not ready yet, retrying in 5s ($i/20)"
+            sleep 5
+          done
+          exit 1
+
+      - name: Start the app
+        run: |
+          nohup dotnet run --project "$WEB_PROJECT" --configuration Release --no-build \
+            --urls http://localhost:5148 > app.log 2>&1 &
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.E2E_DIR }}/package-lock.json
+
+      - name: Run Cypress
+        uses: cypress-io/github-action@v6
+        with:
+          working-directory: ${{ env.E2E_DIR }}
+          wait-on: http://localhost:5148
+          wait-on-timeout: 120
+          browser: chrome
+
+      - name: Upload screenshots and app log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            ${{ env.E2E_DIR }}/cypress/screenshots
+            app.log
+          if-no-files-found: ignore

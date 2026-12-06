@@ -1,11 +1,7 @@
 describe('Financial Overview Page', () => {
-    const testUser = {
-      email: 'kkdinev20@codingburgas.bg',
-      password: 'Yuh02969!'
-    };
   
     beforeEach(() => {
-      cy.login(testUser.email, testUser.password);
+      cy.testUser().then(({ email, password }) => cy.login(email, password));
       cy.visit('/financial-overview');
     });
   
@@ -107,13 +103,9 @@ describe('Financial Overview Page', () => {
   });
 
   describe('Expense Comparison Page', () => {
-    const testUser = {
-        email: 'kkdinev20@codingburgas.bg',
-        password: 'Yuh02969!'
-    };
   
     beforeEach(() => {
-      cy.login(testUser.email, testUser.password);
+      cy.testUser().then(({ email, password }) => cy.login(email, password));
       cy.visit('/expense-comparison');
     });
   

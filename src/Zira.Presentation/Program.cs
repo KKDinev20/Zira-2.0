@@ -1,10 +1,14 @@
+using System;
+using System.Linq;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Zira.Data;
+using Zira.Data.Models;
 using Zira.Presentation;
 using Zira.Services;
 using Zira.Services.Identity.Constants;
@@ -59,6 +63,37 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 var app = builder.Build();
+
+var seedEmail = app.Configuration["E2E:SeedUserEmail"];
+if (!string.IsNullOrEmpty(seedEmail))
+{
+    using var scope = app.Services.CreateScope();
+    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+    if (await users.FindByEmailAsync(seedEmail) == null)
+    {
+        var user = new ApplicationUser
+        {
+            UserName = seedEmail,
+            Email = seedEmail,
+            EmailConfirmed = true,
+            FirstName = "E2E",
+            LastName = "Tester",
+            Birthday = new DateTime(2000, 1, 1),
+            PreferredCurrencyCode = "BGN",
+        };
+
+        var result = await users.CreateAsync(user, app.Configuration["E2E:SeedUserPassword"]!);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Could not create the E2E user: " + string.Join("; ", result.Errors.Select(e => e.Description)));
+        }
+
+        // If Policies.UserPolicy requires a role, add it here, e.g.:
+        // await users.AddToRoleAsync(user, "User");
+    }
+}
 
 await app.PrepareAsync();
 

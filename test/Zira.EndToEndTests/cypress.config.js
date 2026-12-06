@@ -2,9 +2,12 @@ const { defineConfig } = require('cypress')
 
 module.exports = defineConfig({
   e2e: {
-    defaultCommandTimeout: 10000,
+    // Local default; CI can override it with the CYPRESS_BASE_URL environment variable
     baseUrl: 'http://localhost:5148',
-    supportFile: 'cypress/support/commands.js',
-    specPattern: 'cypress/e2e/**/*.cy.js'
-  }
+    defaultCommandTimeout: 10000,
+    supportFile: 'cypress/support/e2e.js',
+    specPattern: 'cypress/e2e/**/*.cy.js',
+    video: false,
+    screenshotOnRunFailure: true,
+  },
 })

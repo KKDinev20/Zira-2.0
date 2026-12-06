@@ -1,74 +1,83 @@
 describe('Authentication', () => {
-  const validUser = {
-    email: 'kkdinev20@codingburgas.bg',
-    password: '123456Kd!'
-  }
+  // An id that doesn't belong to the test user (and doesn't need to exist)
+  const foreignTransactionId = '6febe36d-0b35-4087-8120-e6fb48a6f3d2'
+
   beforeEach(() => {
     cy.clearCookies()
     cy.clearLocalStorage()
+    cy.useCulture()
   })
+
+  const loginAsTestUser = () =>
+    cy.testUser().then(({ email, password }) => {
+      cy.login(email, password)
+      cy.location('pathname').should('not.include', '/login')
+    })
 
   describe('Login', () => {
     it('allows valid user to login', () => {
-      cy.login(validUser.email, validUser.password)
+      loginAsTestUser()
       cy.contains('Добре дошъл отново').should('be.visible')
     })
 
     it('shows error for invalid credentials', () => {
-      cy.visit('http://localhost:5148/login')
-      cy.login(validUser.email, "wrongpassword")
+      cy.testUser().then(({ email }) => {
+        cy.login(email, 'wrongpassword')
+      })
       cy.contains('Имейлът или паролата не съвпадат').should('be.visible')
     })
   })
 
   describe('Personal Data Protection', () => {
     it('should not expose personal data in page source', () => {
-      cy.login(validUser.email, validUser.password)
-      cy.visit('http://localhost:5148/dashboard')
-  
-      cy.document().then((doc) => {
-        expect(doc.documentElement.innerHTML).not.to.include(validUser.password)
+      loginAsTestUser()
+      cy.visit('/dashboard')
+
+      cy.testUser().then(({ password }) => {
+        cy.document().then((doc) => {
+          expect(doc.documentElement.innerHTML).not.to.include(password)
+        })
       })
     })
   })
 
   describe('Authorization Checks', () => {
-    it('should prevent unauthorized transaction deletion', () => {
-      cy.login(validUser.email, validUser.password)
-  
+    it('rejects a POST without an anti-forgery token with 400', () => {
+      loginAsTestUser()
+
       cy.request({
         method: 'POST',
-        url: 'http://localhost:5148/delete-transaction/6febe36d-0b35-4087-8120-e6fb48a6f3d2',
-        failOnStatusCode: false
+        url: `/delete-transaction/${foreignTransactionId}`,
+        failOnStatusCode: false,
+        followRedirect: false,
       }).then((response) => {
-        expect(response.status).to.eq(200)
+        expect(response.status).to.eq(400)
       })
     })
-  
-    it('should not expose transactions in API response for unauthorized users', () => {
-      cy.login(validUser.email, validUser.password)
-  
+
+    it('should not expose other users\' transactions', () => {
+      loginAsTestUser()
+
       cy.request({
         method: 'GET',
-        url: 'http://localhost:5148/transactions',
-        failOnStatusCode: false
+        url: '/transactions',
+        failOnStatusCode: false,
       }).then((response) => {
         expect(response.status).to.eq(200)
-        expect(response.body).to.not.include('6febe36d-0b35-4087-8120-e6fb48a6f3d2')
+        expect(response.body).to.not.include(foreignTransactionId)
       })
     })
   })
-  
-  
+
   describe('Protected Routes', () => {
     it('requires authentication', () => {
-      cy.visit('http://localhost:5148/dashboard', { failOnStatusCode: false })
+      cy.visit('/dashboard', { failOnStatusCode: false })
       cy.url().should('include', '/login')
     })
 
     it('allows access after login', () => {
-      cy.login(validUser.email, validUser.password)
-      cy.visit('http://localhost:5148/dashboard')
+      loginAsTestUser()
+      cy.visit('/dashboard')
       cy.contains('Добре дошъл отново').should('be.visible')
     })
   })

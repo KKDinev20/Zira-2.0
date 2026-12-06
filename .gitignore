@@ -396,7 +396,6 @@ FodyWeavers.xsd
 
 # Custom
 appsettings.json
-appsettings.*.json
 
 .idea
 .DS_Store
