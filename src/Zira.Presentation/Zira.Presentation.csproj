@@ -231,7 +231,6 @@
 
     <ItemGroup>
       <Folder Include="wwwroot\dashboard\assets\img\avatars\" />
-      <Folder Include="wwwroot\fonts\" />
     </ItemGroup>
 
 

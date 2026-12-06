@@ -21,4 +21,37 @@
     <data name="ResetPassword" xml:space="preserve">
         <value>Hello, please use the link below to reset your password. Link -&gt; {0}</value>
     </data>
+    <data name="ReminderEmailSubject" xml:space="preserve">
+        <value>📢 Important financial updates</value>
+    </data>
+    <data name="ReminderEmailGreeting" xml:space="preserve">
+        <value>Hello, {0},</value>
+    </data>
+    <data name="ReminderEmailIntro" xml:space="preserve">
+        <value>We hope you're well! Here are your financial notifications:</value>
+    </data>
+    <data name="ReminderEmailUpcomingBills" xml:space="preserve">
+        <value>📌 Upcoming bills</value>
+    </data>
+    <data name="ReminderEmailDueDate" xml:space="preserve">
+        <value>Due date</value>
+    </data>
+    <data name="ReminderEmailAmount" xml:space="preserve">
+        <value>Amount</value>
+    </data>
+    <data name="ReminderEmailBudgetTitle" xml:space="preserve">
+        <value>💰 Budget reminder</value>
+    </data>
+    <data name="ReminderEmailBudgetText" xml:space="preserve">
+        <value>Remember to keep an eye on your budget and stay on track!</value>
+    </data>
+    <data name="ReminderEmailUtilityLinks" xml:space="preserve">
+        <value>🔗 Check your electricity and water bills:</value>
+    </data>
+    <data name="ReminderEmailElectricity" xml:space="preserve">
+        <value>EVN – Electricity</value>
+    </data>
+    <data name="ReminderEmailWater" xml:space="preserve">
+        <value>ViK Burgas – Water</value>
+    </data>
 </root>

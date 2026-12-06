@@ -355,5 +355,7 @@ namespace Zira.Common {
                 return ResourceManager.GetString("WarningThresholdReached", resourceCulture);
             }
         }
+        
+        public static string BudgetWarningTitle => ResourceManager.GetString("BudgetWarningTitle", resourceCulture);
     }
 }

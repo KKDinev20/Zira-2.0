@@ -12,7 +12,7 @@ using Zira.Data;
 namespace Zira.Data.Migrations
 {
     [DbContext(typeof(EntityContext))]
-    [Migration("20250413143454_TestMigration")]
+    [Migration("20250413143454_ExchangeRateData")]
     partial class TestMigration
     {
         /// <inheritdoc />

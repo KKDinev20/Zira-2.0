@@ -67,5 +67,18 @@ namespace Zira.Common {
                 return ResourceManager.GetString("ResetPassword", resourceCulture);
             }
         }
+        
+        public static string ReminderEmailSubject => ResourceManager.GetString("ReminderEmailSubject", resourceCulture);
+        public static string ReminderEmailGreeting => ResourceManager.GetString("ReminderEmailGreeting", resourceCulture);
+        public static string ReminderEmailIntro => ResourceManager.GetString("ReminderEmailIntro", resourceCulture);
+        public static string ReminderEmailUpcomingBills => ResourceManager.GetString("ReminderEmailUpcomingBills", resourceCulture);
+        public static string ReminderEmailDueDate => ResourceManager.GetString("ReminderEmailDueDate", resourceCulture);
+        public static string ReminderEmailAmount => ResourceManager.GetString("ReminderEmailAmount", resourceCulture);
+        public static string ReminderEmailBudgetTitle => ResourceManager.GetString("ReminderEmailBudgetTitle", resourceCulture);
+        public static string ReminderEmailBudgetText => ResourceManager.GetString("ReminderEmailBudgetText", resourceCulture);
+        public static string ReminderEmailUtilityLinks => ResourceManager.GetString("ReminderEmailUtilityLinks", resourceCulture);
+        public static string ReminderEmailElectricity => ResourceManager.GetString("ReminderEmailElectricity", resourceCulture);
+        public static string ReminderEmailWater => ResourceManager.GetString("ReminderEmailWater", resourceCulture);
+
     }
 }
