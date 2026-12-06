@@ -8,6 +8,7 @@ src/Zira.Presentation/wwwroot/uploads/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
+**/wwwroot/uploads/
 
 # Mono auto generated files
 mono_crash.*

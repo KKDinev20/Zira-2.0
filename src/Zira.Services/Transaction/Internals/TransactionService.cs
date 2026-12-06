@@ -99,7 +99,7 @@ public class TransactionService : ITransactionService
         return transaction ?? null;
     }
 
-    // Creating main params for transactionModel and descreasing from a budget if they match by category and month
+    // Creating main params for transactionModel; budget spending is calculated by BudgetService, not stored here
     public async Task AddTransactionAsync(Data.Models.Transaction transactionModel, Guid userId)
     {
         transactionModel.Id = Guid.NewGuid();
@@ -126,14 +126,6 @@ public class TransactionService : ITransactionService
             throw new InvalidOperationException("Currency not found!");
         }
 
-        var budget = await this.context.Budgets
-            .FirstOrDefaultAsync(b => b.UserId == userId
-                                      && b.Category == transactionModel.Category
-                                      && b.Month.Year == transactionModel.Date.Year
-                                      && b.Month.Month == transactionModel.Date.Month);
-
-        await this.AdjustBudgetAsync(transactionModel, userId, transactionModel.Amount);
-
         this.context.Transactions.Add(transactionModel);
         await this.context.SaveChangesAsync();
     }
@@ -144,16 +136,12 @@ public class TransactionService : ITransactionService
                            .FirstOrDefaultAsync(t => t.Id == transactionModel.Id && t.UserId == userId)
                        ?? throw new KeyNotFoundException("Transaction not found");
 
-        await this.AdjustBudgetAsync(existing, userId, -existing.Amount);
-
         existing.Source = transactionModel.Source;
         existing.Category = transactionModel.Category;
         existing.Amount = transactionModel.Amount;
         existing.Remark = transactionModel.Remark;
         existing.Reference = transactionModel.Reference;
         existing.Date = transactionModel.Date;
-
-        await this.AdjustBudgetAsync(existing, userId, existing.Amount);
 
         await this.context.SaveChangesAsync();
     }
@@ -168,7 +156,6 @@ public class TransactionService : ITransactionService
             return;
         }
 
-        await this.AdjustBudgetAsync(transaction, userId, -transaction.Amount);
         this.context.Transactions.Remove(transaction);
         await this.context.SaveChangesAsync();
     }
@@ -264,7 +251,6 @@ public class TransactionService : ITransactionService
         return transactions;
     }
 
-    // Get transaction for the year and for each income/expense fill it by the month index and month amount
     public async Task<(List<decimal> Incomes, List<decimal> Expenses)> GetMonthlyIncomeAndExpensesAsync(
         Guid userId,
         int year)
@@ -315,8 +301,6 @@ public class TransactionService : ITransactionService
             .ToList();
     }
 
-    // Get current day and the start month as well as create totalsm and labelss
-    // Get the monthly transactions for the past 6 months and its total(convert the expenses before hand to the user's currency)
     public async Task<(List<decimal> MonthlyTotals, List<string> MonthLabels)> GetLastSixMonthsDataAsync(
         Guid userId,
         TransactionType type)
@@ -358,8 +342,6 @@ public class TransactionService : ITransactionService
         return (totals, labels);
     }
 
-    // Get today, difference (7 + (today.DayOfWeek - DayOfWeek.Monday)) % 7, monday(-1 * diff).Date and sunday
-    // Get for each transaction type its total
     public async Task<decimal> GetCurrentWeekTotalAsync(Guid userId, TransactionType type)
     {
         var today = DateTime.UtcNow;
@@ -390,7 +372,6 @@ public class TransactionService : ITransactionService
         return total;
     }
 
-    // Same from analytics service
     public async Task<List<CategoryExpenseSummary>> GetTopExpenseCategoriesAsync(Guid userId, int top = 5)
     {
         var user = await this.userManager.FindByIdAsync(userId.ToString());
@@ -493,31 +474,5 @@ public class TransactionService : ITransactionService
         }
 
         return totalExpense;
-    }
-    
-    private async Task AdjustBudgetAsync(Data.Models.Transaction t, Guid userId, decimal amount)
-    {
-        if (t.Type != TransactionType.Expense)
-        {
-            return;
-        }
-
-        var budget = await this.context.Budgets.FirstOrDefaultAsync(b =>
-            b.UserId == userId
-            && b.Category == t.Category
-            && b.Month.Year == t.Date.Year
-            && b.Month.Month == t.Date.Month);
-
-        if (budget == null)
-        {
-            return;
-        }
-
-        if (budget.Amount - amount < 0)
-        {
-            throw new InvalidOperationException("Expense exceeds budget!");
-        }
-
-        budget.Amount -= amount;
     }
 }

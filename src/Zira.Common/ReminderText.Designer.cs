@@ -123,6 +123,15 @@ namespace Zira.Common {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Напомняне: {0} – падеж {1}, сума {2} {3}..
+        /// </summary>
+        public static string NotificationMessage {
+            get {
+                return ResourceManager.GetString("NotificationMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Изпратено известие!.
         /// </summary>
         public static string NotificationSuccess {
@@ -146,6 +155,15 @@ namespace Zira.Common {
         public static string ReminderCreated {
             get {
                 return ResourceManager.GetString("ReminderCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Възникна грешка при създаването на напомнянето..
+        /// </summary>
+        public static string ReminderCreateError {
+            get {
+                return ResourceManager.GetString("ReminderCreateError", resourceCulture);
             }
         }
         

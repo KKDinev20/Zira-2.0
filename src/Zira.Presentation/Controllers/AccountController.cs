@@ -20,6 +20,10 @@ namespace Zira.Presentation.Controllers;
 [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
 public class AccountController : Controller
 {
+    private const string DefaultAvatarUrl = "/dashboard/assets/img/avatars/default.jpg";
+    private const string AvatarUrlPrefix = "/uploads/avatars/";
+    private static readonly string[] AllowedAvatarExtensions = { ".jpg", ".jpeg", ".png", ".gif" };
+
     private readonly UserManager<ApplicationUser> userManager;
     private readonly EntityContext context;
     private readonly IWebHostEnvironment webHostEnvironment;
@@ -56,19 +60,15 @@ public class AccountController : Controller
             Email = user!.Email,
             BirthDate = user.Birthday,
             AvatarUrl = string.IsNullOrEmpty(user.ImageUrl)
-                ? "/dashboard/assets/img/avatars/default.jpg"
+                ? DefaultAvatarUrl
                 : user.ImageUrl,
             PreferredCurrency = user.PreferredCurrency,
             PreferredCurrencyCode = user.PreferredCurrencyCode,
         };
 
-        user.PreferredCurrency.Symbol = "лв.";
-
         return this.View(viewModel);
     }
 
-    // Get user and update its fields
-    // Check if user wants to reset photo or not -> Set fileName, filePath and use FileStream to set it the image there
     [HttpPost("/profile/update")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateProfile(
@@ -118,45 +118,42 @@ public class AccountController : Controller
             }
         }
 
+        var previousImageUrl = user.ImageUrl;
+
         if (resetAvatar)
         {
-            user.ImageUrl = "/dashboard/assets/img/avatars/default.jpg";
+            user.ImageUrl = DefaultAvatarUrl;
         }
         else if (avatarFile != null && avatarFile.Length > 0)
         {
-            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-            var fileExtension = Path.GetExtension(avatarFile.FileName).ToLower();
-
-            if (!allowedExtensions.Contains(fileExtension))
+            if (!IsAllowedAvatar(avatarFile))
             {
-                this.ModelState.AddModelError(
-                    "AvatarFile",
-                    "Невалиден файлов тип. Моля използвайте от тип: JPG, PNG, GIF.");
-                return this.View("Profile");
+                this.TempData["ErrorMessage"] = AccountText.InvalidAvatar;
+                return this.RedirectToAction("Profile");
             }
 
-            var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-            var uploadPath = Path.Combine(
-                this.webHostEnvironment.WebRootPath,
-                "dashboard/assets/img/avatars",
-                uniqueFileName);
-
-            using (var stream = new FileStream(uploadPath, FileMode.Create))
-            {
-                await avatarFile.CopyToAsync(stream);
-            }
-
-            user.ImageUrl = $"/dashboard/assets/img/avatars/{uniqueFileName}";
+            user.ImageUrl = await this.SaveAvatarAsync(avatarFile);
         }
 
         var result = await this.userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
-            this.ModelState.AddModelError(" ", @AccountText.UpdateError);
-            return this.View("Profile");
+            // The new upload is not used, so remove it again
+            if (user.ImageUrl != previousImageUrl)
+            {
+                this.DeleteUploadedAvatar(user.ImageUrl);
+            }
+
+            this.TempData["ErrorMessage"] = AccountText.UpdateError;
+            return this.RedirectToAction("Profile");
         }
 
-        this.TempData["SuccessMessage"] = @AccountText.ProfileSuccess;
+        if (user.ImageUrl != previousImageUrl)
+        {
+            this.DeleteUploadedAvatar(previousImageUrl);
+        }
+
+        this.TempData["SuccessMessage"] = AccountText.ProfileSuccess;
         return this.RedirectToAction("Profile");
     }
 
@@ -207,30 +204,19 @@ public class AccountController : Controller
 
                 if (avatarUrl != null && avatarUrl.Length > 0)
                 {
-                    var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-                    var fileExtension = Path.GetExtension(avatarUrl.FileName).ToLower();
-
-                    if (!allowedExtensions.Contains(fileExtension))
+                    if (!IsAllowedAvatar(avatarUrl))
                     {
-                        this.ModelState.AddModelError("AvatarUrl", @AccountText.InvalidAvatar);
+                        this.ModelState.AddModelError("AvatarUrl", AccountText.InvalidAvatar);
                         return this.View(model);
                     }
 
-                    var uniqueFileName = $"{Guid.NewGuid()}{fileExtension}";
-                    var uploadPath = Path.Combine(
-                        this.webHostEnvironment.WebRootPath,
-                        "dashboard/assets/img/avatars",
-                        uniqueFileName);
-                    using (var stream = new FileStream(uploadPath, FileMode.Create))
-                    {
-                        await avatarUrl.CopyToAsync(stream);
-                    }
-
-                    applicationUser.ImageUrl = $"/dashboard/assets/img/avatars/{uniqueFileName}";
+                    var previousImageUrl = applicationUser.ImageUrl;
+                    applicationUser.ImageUrl = await this.SaveAvatarAsync(avatarUrl);
+                    this.DeleteUploadedAvatar(previousImageUrl);
                 }
                 else if (string.IsNullOrEmpty(applicationUser.ImageUrl))
                 {
-                    applicationUser.ImageUrl = "/dashboard/assets/img/avatars/default.jpg";
+                    applicationUser.ImageUrl = DefaultAvatarUrl;
                 }
 
                 applicationUser.PreferredCurrencyCode = "BGN";
@@ -284,7 +270,7 @@ public class AccountController : Controller
             return this.View(model);
         }
 
-        this.TempData["SuccessMessage"] = @AccountText.PasswordSuccess;
+        this.TempData["SuccessMessage"] = AccountText.PasswordSuccess;
         return this.RedirectToAction("Profile");
     }
 
@@ -328,7 +314,7 @@ public class AccountController : Controller
 
         await this.UpdateReminderSettings(user.Id, enableBillReminders, enableBudgetAlerts);
 
-        this.TempData["SuccessMessage"] = @AccountText.NotificationsSuccess;
+        this.TempData["SuccessMessage"] = AccountText.NotificationsSuccess;
         return this.RedirectToAction("NotificationPreferences");
     }
 
@@ -358,5 +344,48 @@ public class AccountController : Controller
         }
 
         await this.context.SaveChangesAsync();
+    }
+
+    private static bool IsAllowedAvatar(IFormFile file)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        return AllowedAvatarExtensions.Contains(extension);
+    }
+
+    private string AvatarFolderPath()
+    {
+        return Path.Combine(this.webHostEnvironment.WebRootPath, "uploads", "avatars");
+    }
+
+    // Save to wwwroot/uploads/avatars under a new random name and return the URL to store
+    private async Task<string> SaveAvatarAsync(IFormFile file)
+    {
+        var folder = this.AvatarFolderPath();
+        Directory.CreateDirectory(folder);
+
+        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName).ToLowerInvariant()}";
+
+        await using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        return AvatarUrlPrefix + fileName;
+    }
+
+    // Delete an earlier upload; the default avatar and old-style paths are left alone
+    private void DeleteUploadedAvatar(string? imageUrl)
+    {
+        if (string.IsNullOrEmpty(imageUrl)
+            || !imageUrl.StartsWith(AvatarUrlPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var path = Path.Combine(this.AvatarFolderPath(), Path.GetFileName(imageUrl));
+        if (System.IO.File.Exists(path))
+        {
+            System.IO.File.Delete(path);
+        }
     }
 }

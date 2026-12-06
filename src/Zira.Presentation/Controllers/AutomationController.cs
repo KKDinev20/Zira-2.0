@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Zira.Common;
 using Zira.Data;
 using Zira.Data.Enums;
@@ -24,15 +25,18 @@ namespace Zira.Presentation.Controllers
         private readonly EntityContext context;
         private readonly UserManager<ApplicationUser> userManager;
         private readonly IHubContext<NotificationHub> hubContext;
+        private readonly ILogger<AutomationController> logger;
 
         public AutomationController(
             EntityContext context,
             UserManager<ApplicationUser> userManager,
-            IHubContext<NotificationHub> hubContext)
+            IHubContext<NotificationHub> hubContext,
+            ILogger<AutomationController> logger)
         {
             this.context = context;
             this.userManager = userManager;
             this.hubContext = hubContext;
+            this.logger = logger;
         }
 
         // Get the total reminders, the reminders for the view, calculate the total pages in order to map them all in PaginatedViewModel<ReminderViewModel>
@@ -73,7 +77,7 @@ namespace Zira.Presentation.Controllers
                 CurrentPage = page,
                 TotalPages = totalPages,
                 PageSize = pageSize,
-                ReminderCount = await this.context.Reminders.CountAsync(r => !r.IsNotified),
+                ReminderCount = await this.context.Reminders.CountAsync(r => r.UserId == user.Id && !r.IsNotified),
             };
 
             return this.View(viewModel);
@@ -109,7 +113,7 @@ namespace Zira.Presentation.Controllers
             var user = await this.userManager.GetUserAsync(this.User);
             if (user == null)
             {
-                this.TempData["ErrorMessage"] = @AccountText.UserNotFound;
+                this.TempData["ErrorMessage"] = AccountText.UserNotFound;
                 return this.View(model);
             }
 
@@ -140,12 +144,13 @@ namespace Zira.Presentation.Controllers
                 this.TempData["ReminderDueDate"] = reminder.DueDate.ToString("yyyy-MM-dd");
                 this.TempData["ReminderAmount"] = reminder.Amount.ToString("N2");
 
-                this.TempData["SuccessMessage"] = @ReminderText.ReminderSuccess;
+                this.TempData["SuccessMessage"] = ReminderText.ReminderSuccess;
                 return this.RedirectToAction("BillReminders");
             }
             catch (Exception ex)
             {
-                this.TempData["ErrorMessage"] = $"Грешка присъздаването на известие: {ex.Message}";
+                this.logger.LogError(ex, "Failed to create reminder for user {UserId}", user.Id);
+                this.TempData["ErrorMessage"] = ReminderText.ReminderCreateError;
                 return this.View(model);
             }
         }
@@ -154,28 +159,33 @@ namespace Zira.Presentation.Controllers
         [HttpPost("/send-notification/{reminderId}")]
         public async Task<IActionResult> SendNotification(Guid reminderId)
         {
-            var reminder = await this.context.Reminders.FirstOrDefaultAsync(r => r.Id == reminderId);
-
-            if (reminder == null)
+            var user = await this.userManager.GetUserAsync(this.User);
+            if (user == null)
             {
-                this.TempData["ErrorMessage"] = @ReminderText.ReminderNotFound;
+                this.TempData["ErrorMessage"] = AccountText.UserNotFound;
                 return this.RedirectToAction("BillReminders");
             }
 
-            var user = await this.userManager.FindByIdAsync(reminder.UserId.ToString());
-            if (user != null)
-            {
-                var message =
-                    $"Известие: {reminder.Title} - {reminder.DueDate:yyyy-MM-dd} със сума ${reminder.Amount}.";
-                await this.hubContext.Clients.User(user.Id.ToString()).SendAsync("ReceiveNotification", message);
+            // Only the owner's own reminders: another user's id is treated as "not found"
+            var reminder = await this.context.Reminders
+                .FirstOrDefaultAsync(r => r.Id == reminderId && r.UserId == user.Id);
 
-                this.TempData["SuccessMessage"] = @ReminderText.NotificationSuccess;
-            }
-            else
+            if (reminder == null)
             {
-                this.TempData["ErrorMessage"] = @AccountText.UserNotFound;
+                this.TempData["ErrorMessage"] = ReminderText.ReminderNotFound;
+                return this.RedirectToAction("BillReminders");
             }
 
+            var message = string.Format(
+                ReminderText.NotificationMessage,
+                reminder.Title,
+                reminder.DueDate.ToString("yyyy-MM-dd"),
+                reminder.Amount.ToString("N2"),
+                reminder.CurrencyCode);
+
+            await this.hubContext.Clients.User(user.Id.ToString()).SendAsync("ReceiveNotification", message);
+
+            this.TempData["SuccessMessage"] = ReminderText.NotificationSuccess;
             return this.RedirectToAction("BillReminders");
         }
     }

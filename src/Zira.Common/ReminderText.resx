@@ -60,4 +60,11 @@
     <data name="ReminderSuccess" xml:space="preserve">
         <value>Напомнянето е създадено успешно!</value>
     </data>
+    <data name="ReminderCreateError" xml:space="preserve">
+        <value>Възникна грешка при създаването на напомнянето.</value>
+    </data>
+    
+    <data name="NotificationMessage" xml:space="preserve">
+        <value>Напомняне: {0} – падеж {1}, сума {2} {3}.</value>
+    </data>
 </root>

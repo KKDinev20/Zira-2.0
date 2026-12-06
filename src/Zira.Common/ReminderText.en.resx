@@ -60,4 +60,10 @@
     <data name="ReminderSuccess" xml:space="preserve">
         <value>Reminder created successfully!</value>
     </data>
+    <data name="ReminderCreateError" xml:space="preserve">
+        <value>An error occurred while creating the reminder.</value>
+    </data>
+    <data name="NotificationMessage" xml:space="preserve">
+        <value>Reminder: {0} – due {1}, amount {2} {3}.</value>
+    </data>
 </root>
