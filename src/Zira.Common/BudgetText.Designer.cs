@@ -204,6 +204,15 @@ namespace Zira.Common {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Предупреждение за бюджет.
+        /// </summary>
+        public static string BudgetWarningTitle {
+            get {
+                return ResourceManager.GetString("BudgetWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Откажи.
         /// </summary>
         public static string Cancel {
@@ -355,7 +364,5 @@ namespace Zira.Common {
                 return ResourceManager.GetString("WarningThresholdReached", resourceCulture);
             }
         }
-        
-        public static string BudgetWarningTitle => ResourceManager.GetString("BudgetWarningTitle", resourceCulture);
     }
 }

@@ -1,62 +1,164 @@
-# **Zira - Smart Financial Management**  
+# Zira
 
-## **Информация за проекта** 
-**Zira** е **приложение за управление на финансите**, което помага на потребителите да проследяват приходите и разходите, да получават ценна информация и да вземат информирани финансови решения.  
+**A personal finance app for tracking income and expenses, setting monthly budgets, saving toward goals and getting reminded about bills, in English or Bulgarian.**
 
-Приложението разполага с **интуитивни информационни табла**, **интелигентни анализи** и **настройваеми отчети** за опростяване на бюджетирането и финансовото планиране.  
+[![Build](https://github.com/KKDinev20/Zira-2.0/actions/workflows/deploy.yml/badge.svg)](https://github.com/KKDinev20/Zira-2.0/actions/workflows/deploy.yml)
+[![End-to-end tests](https://github.com/KKDinev20/Zira-2.0/actions/workflows/e2e.yml/badge.svg)](https://github.com/KKDinev20/Zira-2.0/actions/workflows/e2e.yml)
+![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-## **Функции** 
+![Dashboard](documents/screenshots/dashboard.png)
 
-### **Проследяване на приходите и разходите** 
-- Регистрирайте бързо транзакциите и ги категоризирайте за по-добра организация.  
-- Вижте **месечна разбивка** на приходите и разходите.  
-- Финансови обобщения в реално време.  
+## Features
 
-### **Финансови прозрения** 
-- **Визуални табла** със стълбовидни диаграми и радиални графики.  
-- **Сравнете приходите с разходите** във времето.  
-- **Анализ на растежа** на спестяванията и разходните навици.  
+- **Transactions:** record income and expenses by category and source, in any supported currency, with a quick-add form for everyday spending.
+- **Budgets:** set a monthly limit per category with your own warning threshold. Spending is calculated from your transactions and converted to the budget's currency.
+- **Savings goals:** track progress toward a target and set aside 10% of an income with one click (only once per income).
+- **Analytics:** income vs. expenses, budget vs. actual spending, top expense categories, net worth, month-by-month comparison and savings rate.
+- **Bill reminders:** real-time notifications in the app (SignalR) and a daily email digest (SendGrid), each switchable in your profile.
+- **Two languages:** English and Bulgarian, switchable on every page.
+- **Security:** every record is scoped to its owner, all forms are protected against CSRF, and the notification hub requires login.
 
-### **Управление на транзакциите** 
-- Редактирайте, изтривайте или категоризирайте транзакциите лесно.  
-- Филтрирайте транзакциите по **дата, категорията и източника**.  
-- Поддържа **многобройни източници на приходи** и **категории на разходите**.  
+## Screenshots
 
-### **Удостоверяване на потребителя** 
-- Сигурно влизане и управление на сесиите.  
-- Базиран на роли достъп за администратори и потребители.  
-- Поддръжка на няколко езика за локализация.  
+| Budgets | Financial overview |
+|---|---|
+| ![Budgets](documents/screenshots/budgets.png) | ![Financial overview](documents/screenshots/finance-overview.png) |
 
+A full walkthrough video is in [`documents/Zira - video.mp4`](documents/Zira%20-%20video.mp4).
 
-**Езици**
+## Demo account
 
-### **Backend**
+Running locally with the settings below creates a demo account with six months of sample data: transactions, budgets in every state (under, near and over the limit), savings goals and bill reminders.
 
-<p align="left"> <a><img width="45" src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Logo_C_sharp.svg/384px-Logo_C_sharp.svg.png?20221121173824"/></a> <a><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/.NET_Core_Logo.svg/768px-.NET_Core_Logo.svg.png?20210328084203 " width="50" height="50"/></a> <a><img src="https://github.com/campusMVP/dotnetCoreLogoPack/raw/master/ASP.NET%20Core%20MVC/Bitmap%20RGB/Bitmap-MEDIUM_ASP.NET-Core-MVC-Logo_2colors_Square_Boxed_RGB.png" height="50"/></a> </p>
+| Email | Password |
+|---|---|
+| `e2e@zira.test` | `E2e_Only_Passw0rd!` |
 
-### **Frontend**
+## Tech stack
 
-<p align="left"> <a><img width="40" height="40" src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/HTML5_Badge.svg/768px-HTML5_Badge.svg.png?20110131171049 " /></a> <a><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/CSS3_logo.svg/768px-CSS3_logo.svg.png?20210705212817" width="40" height="40"/></a> <a><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/JavaScript-logo.png/900px-JavaScript-logo.png" width="40" height="40"/></a> </p>
+- **Backend:** C# 12, ASP.NET Core 8 MVC, Entity Framework Core 8, ASP.NET Core Identity, SignalR
+- **Database:** SQL Server
+- **Frontend:** Razor views, Bootstrap 5, ApexCharts, JavaScript
+- **Email:** SendGrid
+- **Testing:** xUnit, FluentAssertions, Moq, `WebApplicationFactory` integration tests, Cypress end-to-end tests
+- **CI:** GitHub Actions (build, unit and integration tests, Cypress against SQL Server in a container)
+- **Code quality:** StyleCop analyzers
 
-### **База данни**
+## Architecture
 
-<p align="left"> <a><img width="80" src="https://upload.wikimedia.org/wikipedia/commons/8/87/Sql_data_base_with_logo.png?20210130181641"/></a> 
-<a><img src="https://github.com/campusMVP/dotnetCoreLogoPack/raw/master/Entity%20Framework%20Core/Bitmap%20RGB/Bitmap-MEDIUM_Entity-Framework-Core-Logo_2colors_Square_Boxed_RGB.png" height="50"/></a> </p>
+The solution is split into layers, each in its own project. Each layer only depends on the layers below it.
 
+```mermaid
+flowchart TD
+    P["Zira.Presentation<br/>MVC controllers, Razor views, SignalR hub"]
+    S["Zira.Services<br/>business logic: transactions, budgets, analytics,<br/>currency conversion, reminders, email"]
+    D["Zira.Data<br/>EF Core context, entities, migrations"]
+    C["Zira.Common<br/>localized texts (resx, English and Bulgarian)"]
+    DB[(SQL Server)]
 
-**Инструменти**
+    P --> S
+    P --> C
+    S --> D
+    S --> C
+    D --> DB
+```
+More detailed design documents are in [`documents/diagrams`](documents/diagrams):
 
+- [Class diagram of the main projects](documents/diagrams/Class%20diagram/Main%20projects%20diagram.png)
+- [Entity relationship diagram](documents/diagrams/ERD%20diagram/ERD%20Diagram.png)
+- [Use case diagram](documents/diagrams/Use%20case%20diagram/Use%20case%20diagram.png)
+- Activity and sequence diagrams for the main flows
 
-<p align="left"> <a><img src="https://img.icons8.com/color/51/null/visual-studio-code-2019.png"/></a> <a><img width="45px" src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Visual_Studio_Icon_2022.svg/290px-Visual_Studio_Icon_2022.svg.png"/></a> <a><img src="https://img.icons8.com/fluency/48/null/figma.png"/></a> <a><img src="https://img.icons8.com/color/48/000000/git.png"/></a> <a><img width="55px" src="https://img.icons8.com/material-outlined/256/github.png"/></a> </p>
+## Run it locally
 
+### Requirements
 
-## **Инсталация** 
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- SQL Server (Express or LocalDB is enough)
+- Node.js 20 or later, only for the end-to-end tests
 
-Можете да изтеглите проекта, като кликнете върху зеления бутон **"Code"**.  
+### Steps
 
-Или го клонирайте, като използвате командата:  
+1. **Clone the repository.**
+
+   ```bash
+   git clone https://github.com/KKDinev20/Zira-2.0.git
+   cd Zira-2.0
+   ```
+
+2. **Create `src/Zira.Presentation/appsettings.Development.json`** with your connection string. The `E2E` section creates the demo account and its sample data on startup; leave it out if you don't want it.
+
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=Zira;Trusted_Connection=True;TrustServerCertificate=True;"
+     },
+     "SendGrid": {
+       "Enabled": false,
+       "EnableEmailSending": false
+     },
+     "E2E": {
+       "SeedUserEmail": "e2e@zira.test",
+       "SeedUserPassword": "E2e_Only_Passw0rd!"
+     }
+   }
+   ```
+
+   To send real reminder emails, set `SendGrid:Enabled` and `SendGrid:EnableEmailSending` to `true` and store your API key as a user secret:
+
+   ```bash
+   dotnet user-secrets set "SendGrid:ApiKey" "<your key>" --project src/Zira.Presentation
+   ```
+
+3. **Run the app.** The database is created and migrated on startup.
+
+   ```bash
+   dotnet run --project src/Zira.Presentation
+   ```
+
+   Open http://localhost:5148 and log in with the demo account, or register your own.
+
+## Tests
+
+**Unit and integration tests** (xUnit):
+
 ```bash
-git clone https://github.com/codingburgas/2425-dzi-csharp-KKDinev20
+dotnet test
 ```
 
-След това можете да го стартирате в IDE, например Rider или Visual Studio
+**End-to-end tests** (Cypress). Start the app with the demo account configured and the interface in Bulgarian, which the tests check for:
+
+```bash
+dotnet run --project src/Zira.Presentation --Localization:DefaultCulture=bg
+```
+
+Then, in a second terminal:
+
+```bash
+cd test/Zira.EndToEndTests
+npm ci
+cp cypress.env.example.json cypress.env.json   # fill in the demo account's email and password
+npx cypress run
+```
+
+Both test suites also run on every push in GitHub Actions. The end-to-end workflow starts SQL Server in a container, migrates the database, seeds the demo account and runs Cypress against the app.
+
+## Project structure
+
+```
+src/
+  Zira.Common/         Localized texts (resx) and helpers
+  Zira.Data/           Entities, EF Core context, migrations
+  Zira.Services/       Business logic, one folder per feature
+  Zira.Presentation/   MVC app: controllers, views, static files
+test/
+  Zira.Services.Tests/       Unit tests for the services
+  Zira.Presentation.Tests/   Integration tests with WebApplicationFactory
+  Zira.EndToEndTests/        Cypress tests
+documents/             Business analysis, presentation, video, UML diagrams
+```
+
+## License
+
+[MIT](LICENSE) © Konstantin Dinev
