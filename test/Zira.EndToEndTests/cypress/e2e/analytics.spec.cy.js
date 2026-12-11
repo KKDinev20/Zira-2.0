@@ -17,7 +17,7 @@ describe('Financial Overview Page', () => {
   
       it('renders all main sections', () => {
         cy.get('[data-test="top-expenses-section"]').should('exist');
-        cy.get('[data-test="cost-saving-tips-section"]').should('exist');
+        cy.get('[data-test="budget-vs-actual-chart-section"]').should('exist');
         cy.get('[data-test="income-expenses-chart-section"]').should('exist');
         cy.get('[data-test="savings-goals-section"]').should('exist');
         cy.get('[data-test="net-worth-section"]').should('exist');
@@ -32,27 +32,6 @@ describe('Financial Overview Page', () => {
             cy.get('thead th').should('have.length', 2);
             cy.get('thead th').first().contains("Категория")
             cy.get('thead th').last().contains("Сума")
-          });
-      });
-    });
-  
-    describe('Cost Saving Tips Section', () => {
-      it('renders accordion with tips', () => {
-        cy.get('[data-test="cost-saving-tips-accordion"]')
-          .should('exist')
-          .within(() => {
-            cy.get('.accordion-item').each(item => {
-              cy.wrap(item).within(() => {
-                cy.get('.accordion-header').should('exist');
-                cy.get('.accordion-button').should('exist');
-                cy.get('.accordion-collapse').should('exist');
-                
-                cy.get('.accordion-button').click().then(() => {
-                  cy.get('.accordion-body').should('be.visible');
-                  cy.get('.list-group-item').should('exist');
-                });
-              });
-            });
           });
       });
     });

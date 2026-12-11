@@ -56,10 +56,11 @@ builder.Services.Configure<AuthenticationOptions>(options =>
 });
 
 var supportedCultures = new[] { "en", "bg" };
+var defaultCulture = builder.Configuration["Localization:DefaultCulture"] ?? "en";
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
-    options.SetDefaultCulture("en")
+    options.SetDefaultCulture(defaultCulture)
         .AddSupportedCultures(supportedCultures)
         .AddSupportedUICultures(supportedCultures);
 });

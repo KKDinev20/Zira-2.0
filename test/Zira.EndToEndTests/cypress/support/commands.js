@@ -1,9 +1,5 @@
-// The specs check Bulgarian text, but the site opens in English by default.
-// Pin the UI language with ASP.NET Core's culture cookie before visiting a page.
-Cypress.Commands.add('useCulture', (code = Cypress.env('CULTURE') || 'bg') => {
-  const { hostname } = new URL(Cypress.config('baseUrl'))
-  cy.setCookie('.AspNetCore.Culture', encodeURIComponent(`c=${code}|uic=${code}`), { domain: hostname })
-})
+// The specs check Bulgarian text. CI starts the app with Localization__DefaultCulture=bg,
+// so no culture cookie is needed (cy.setCookie before the first visit crashed Chrome runs).
 
 // The test account comes from the environment, never from the code:
 // CYPRESS_TEST_USER_EMAIL / CYPRESS_TEST_USER_PASSWORD, or a local cypress.env.json (git-ignored).
@@ -21,7 +17,6 @@ Cypress.Commands.add('testUser', () => {
 })
 
 Cypress.Commands.add('login', (email, password) => {
-  cy.useCulture()
   cy.visit('/login')
   cy.get('input[name="Email"]').should('be.visible').type(email)
   cy.get('input[name="Password"]').should('be.visible').type(password, { log: false })
