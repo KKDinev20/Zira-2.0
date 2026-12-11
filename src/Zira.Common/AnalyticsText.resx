@@ -278,4 +278,10 @@
     <data name="BudgetVisualization" xml:space="preserve">
         <value>Визуализация на бюджет</value>
     </data>
+    <data name="Budgeted" xml:space="preserve">
+        <value>Бюджетирано</value>
+    </data>
+    <data name="ActualExpenses" xml:space="preserve">
+        <value>Реални разходи</value>
+    </data>
 </root>

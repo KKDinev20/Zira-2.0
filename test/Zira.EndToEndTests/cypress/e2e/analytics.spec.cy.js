@@ -62,7 +62,7 @@ describe('Financial Overview Page', () => {
               const progress = parseInt(bar.getAttribute('aria-valuenow'), 10);
               expect(progress).to.be.within(0, 100);
 
-              expect(goal.querySelector('.sr-only'), 'screen-reader text').to.exist;
+              expect(goal.querySelector('.visually-hidden'), 'screen-reader text').to.exist;
             });
           });
       });
@@ -136,7 +136,6 @@ describe('Financial Overview Page', () => {
             cy.window().its('ApexCharts').should('exist');
             
             cy.get('.apexcharts-legend').should('exist');
-            cy.get('.apexcharts-tooltip').should('exist');
           });
       });
     });

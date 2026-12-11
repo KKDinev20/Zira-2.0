@@ -278,4 +278,10 @@
     <data name="BudgetVisualization" xml:space="preserve">
         <value>Budget Visualization</value>
     </data>
+    <data name="Budgeted" xml:space="preserve">
+        <value>Budgeted</value>
+    </data>
+    <data name="ActualExpenses" xml:space="preserve">
+        <value>Actual spending</value>
+    </data>
 </root>

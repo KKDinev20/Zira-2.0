@@ -16,8 +16,14 @@ Cypress.Commands.add('testUser', () => {
   return cy.wrap({ email, password }, { log: false })
 })
 
+Cypress.Commands.add('useBulgarian', () => {
+  cy.setCookie('.AspNetCore.Culture', 'c%3Dbg%7Cuic%3Dbg')
+})
+
 Cypress.Commands.add('login', (email, password) => {
   cy.visit('/login')
+  cy.useBulgarian()
+  cy.reload()
   cy.get('input[name="Email"]').should('be.visible').type(email)
   cy.get('input[name="Password"]').should('be.visible').type(password, { log: false })
   // Submit the login form itself, not the first form on the page (e.g. the language toggle)

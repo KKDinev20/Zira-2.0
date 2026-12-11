@@ -60,6 +60,15 @@ namespace Zira.Common {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Реални разходи.
+        /// </summary>
+        public static string ActualExpenses {
+            get {
+                return ResourceManager.GetString("ActualExpenses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Автоматизирайте плащанията по сметките, за да избегнете такси за забавяне..
         /// </summary>
         public static string BillsTipFive {
@@ -101,6 +110,15 @@ namespace Zira.Common {
         public static string BillsTipTwo {
             get {
                 return ResourceManager.GetString("BillsTipTwo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Бюджетирано.
+        /// </summary>
+        public static string Budgeted {
+            get {
+                return ResourceManager.GetString("Budgeted", resourceCulture);
             }
         }
         

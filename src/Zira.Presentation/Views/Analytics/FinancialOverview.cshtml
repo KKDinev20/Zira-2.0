@@ -3,12 +3,12 @@
 @model AnalyticsViewModel
 
 @{
-    var user = await UserManager.GetUserAsync(User);
-    var currencyCode = user.PreferredCurrencyCode;
-    var currency = await DbContext.Currencies.FirstOrDefaultAsync(c => c.Code == currencyCode);
-    var preferredCurrency = currency?.Symbol ?? "лв.";
-    Layout = "Shared/_AnalyticsLayout";
-    ViewData["Title"] = @AnalyticsText.FinancialOverview;
+var user = await UserManager.GetUserAsync(User);
+var currencyCode = user.PreferredCurrencyCode;
+var currency = await DbContext.Currencies.FirstOrDefaultAsync(c => c.Code == currencyCode);
+var preferredCurrency = currency?.Symbol ?? "лв.";
+Layout = "Shared/_AnalyticsLayout";
+ViewData["Title"] = @AnalyticsText.FinancialOverview;
 }
 
 <div class="container-xxl flex-grow-1 container-p-y" data-test="financial-overview-container">
@@ -60,25 +60,30 @@
                 <div class="card-body p-4">
                     @foreach (var goal in Model.FinancialSummary.SavingsGoals)
                     {
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h5 class="mb-0">@goal.Name</h5>
-                                <div class="text-muted">
-                                    <strong>@goal.CurrentAmount.ToString("N2") @preferredCurrency</strong> / @goal.TargetAmount.ToString("N2") @preferredCurrency
-                                </div>
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="mb-0">@goal.Name</h5>
+                            <div class="text-muted">
+                                <strong>@goal.CurrentAmount.ToString("N2") @preferredCurrency</strong> / @goal.TargetAmount.ToString("N2") @preferredCurrency
                             </div>
-                            <td>
-                                <div class="progress" style="height: 32px; margin-bottom: 5px;">
-                                    <div class="progress-bar progress-bar-striped bg-danger"
-                                         role="progressbar"
-                                         data-progress="@((goal.CurrentAmount / goal.TargetAmount) * 100)"
-                                         aria-valuemin="0"
-                                         aria-valuemax="100">
-                                    </div>
-                                </div>
-                            </td>
-
                         </div>
+                        @{
+                        // Whole number from 0 to 100, so the CSS width is valid in every language
+                        var percent = goal.TargetAmount > 0
+                        ? (int)Math.Min(100, Math.Round(goal.CurrentAmount / goal.TargetAmount * 100))
+                        : 0;
+                        }
+                        <div class="progress" style="height: 32px; margin-bottom: 5px;">
+                            <div class="progress-bar progress-bar-striped bg-danger"
+                                 role="progressbar"
+                                 style="width: @percent%"
+                                 aria-valuenow="@percent"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                <span class="visually-hidden">@percent%</span>
+                            </div>
+                        </div>
+                    </div>
                     }
                 </div>
             </div>
@@ -121,14 +126,14 @@
                     <tbody>
                     @foreach (var expense in Model.ExpenseAnalytics.TopExpenses)
                     {
-                        <tr>
-                            <td>@expense.Category.GetLocalizedExpenseCategory()</td>
-                            <td>
+                    <tr>
+                        <td>@expense.Category.GetLocalizedExpenseCategory()</td>
+                        <td>
                                 <span class="badge bg-danger text-white px-3 py-1">
                                     @expense.TotalAmount.ToString("N2") @preferredCurrency
                                 </span>
-                            </td>
-                        </tr>
+                        </td>
+                    </tr>
                     }
                     </tbody>
                 </table>
@@ -138,6 +143,8 @@
 </div>
 
 <script>
+    // Numbers and labels are written with Json.Serialize: it always uses a dot as the decimal separator
+    // and escapes text safely. Writing a decimal directly would print "1234,56" in Bulgarian, which breaks the JS.
     document.addEventListener("DOMContentLoaded", function () {
         // Bar chart for TotalIncome and TotalExpenses
         var incomeExpensesOptions = {
@@ -159,8 +166,8 @@
             },
             // Parse to float the totals of both income/expenses from the model FinancialSummary
             series: [{
-                name: "Сума",
-                data: [parseFloat(@Model.FinancialSummary.TotalIncome), parseFloat(@Model.FinancialSummary.TotalExpenses)],
+                name: @Html.Raw(Json.Serialize(TransactionText.Amount)),
+                data: [@Html.Raw(Json.Serialize(Model.FinancialSummary.TotalIncome)), @Html.Raw(Json.Serialize(Model.FinancialSummary.TotalExpenses))],
                 borderRadius: 12,
                 startingShape: 'rounded',
                 endingShape: 'rounded'
@@ -175,7 +182,7 @@
             },
             // Set xaxis categories
             xaxis: {
-                categories: ["Приходи", "Разходи"],
+                categories: [@Html.Raw(Json.Serialize(AnalyticsText.Income)), @Html.Raw(Json.Serialize(AnalyticsText.Expenses))],
                 labels: {
                     style: {
                         colors: ['#03c3ec', '#696cff'],
@@ -279,7 +286,7 @@
             // Set series - budgeted/actual
             series: [
                 {
-                    name: "Бюджетирано",
+                    name: @Html.Raw(Json.Serialize(AnalyticsText.Budgeted)),
                     type: 'line',
                     data: budgetedAmounts,
                     stroke: {
@@ -303,7 +310,7 @@
                     }
                 },
                 {
-                    name: "Реални разходи",
+                    name: @Html.Raw(Json.Serialize(AnalyticsText.ActualExpenses)),
                     type: 'line',
                     data: actualAmounts,
                     stroke: {
@@ -347,7 +354,7 @@
             },
             yaxis: {
                 title: {
-                    text: "Сума"
+                    text: @Html.Raw(Json.Serialize(TransactionText.Amount))
                 },
                 labels: {
                     // Format val to *.00

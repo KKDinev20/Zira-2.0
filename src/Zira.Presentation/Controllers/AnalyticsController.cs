@@ -77,24 +77,22 @@ public class AnalyticsController : Controller
         var netWorth = income - expenses + totalSavings;
         var budgets = await this.budgetService.GetUserBudgetsAsync(user.Id, 1, 100);
 
-        var budgetComparison = budgets.Select(
-            budget => new BudgetComparisonModel
-            {
-                Category = budget.Category,
-                BudgetedAmount = budget.Amount,
-                ActualAmount = transactions
-                    .Where(t => t.Type == TransactionType.Expense && t.Category == budget.Category)
-                    .Sum(t => t.Amount),
-            }).ToList();
+        var budgetComparison = budgets.Select(budget => new BudgetComparisonModel
+        {
+            Category = budget.Category,
+            BudgetedAmount = budget.Amount,
+            ActualAmount = transactions
+                .Where(t => t.Type == TransactionType.Expense && t.Category == budget.Category)
+                .Sum(t => t.Amount),
+        }).ToList();
 
-        var savingsProgress = savingsGoals.Select(
-            sg => new SavingsGoalProgressModel
-            {
-                Name = sg.Name,
-                TargetAmount = sg.TargetAmount,
-                CurrentAmount = sg.CurrentAmount,
-                Progress = sg.CurrentAmount / sg.TargetAmount * 100,
-            }).ToList();
+        var savingsProgress = savingsGoals.Select(sg => new SavingsGoalProgressModel
+        {
+            Name = sg.Name,
+            TargetAmount = sg.TargetAmount,
+            CurrentAmount = sg.CurrentAmount,
+            Progress = sg.CurrentAmount / sg.TargetAmount * 100,
+        }).ToList();
 
         var financialSummary = new FinancialSummaryModel
         {
@@ -128,39 +126,36 @@ public class AnalyticsController : Controller
 
         var monthlyComparison = transactions
             .GroupBy(t => new { t.Date.Year, t.Date.Month })
-            .Select(
-                g => new MonthlyComparisonModel
-                {
-                    Month = $"{g.Key.Month}/{g.Key.Year}",
-                    Income = g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
-                    Expenses = g.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount),
-                })
-            .OrderByDescending(m => m.Month)
+            .OrderByDescending(g => g.Key.Year).ThenByDescending(g => g.Key.Month)
+            .Select(g => new MonthlyComparisonModel
+            {
+                Month = $"{g.Key.Month}/{g.Key.Year}",
+                Income = g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
+                Expenses = g.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount),
+            })
             .ToList();
 
         var categoryComparison = transactions
             .Where(t => t.Type == TransactionType.Expense)
             .GroupBy(t => t.Category)
-            .Select(
-                g => new CategoryComparisonModel
-                {
-                    Category = g.Key.ToString(),
-                    TotalAmount = g.Sum(t => t.Amount),
-                })
+            .Select(g => new CategoryComparisonModel
+            {
+                Category = g.Key.ToString(),
+                TotalAmount = g.Sum(t => t.Amount),
+            })
             .ToList();
 
         var monthlySavingsRate = transactions
             .GroupBy(t => new { t.Date.Year, t.Date.Month })
-            .Select(
-                g => new MonthlySavingsRateModel
-                {
-                    Month = $"{g.Key.Month}/{g.Key.Year}",
-                    SavingsRate = g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) > 0
-                        ? (g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) -
-                           g.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount))
-                        / g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) * 100
-                        : 0,
-                })
+            .Select(g => new MonthlySavingsRateModel
+            {
+                Month = $"{g.Key.Month}/{g.Key.Year}",
+                SavingsRate = g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) > 0
+                    ? (g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) -
+                       g.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount))
+                    / g.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount) * 100
+                    : 0,
+            })
             .OrderByDescending(m => m.Month)
             .ToList();
 

@@ -1,16 +1,12 @@
-using System;
 using System.Linq;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Zira.Data;
-using Zira.Data.Enums;
-using Zira.Data.Models;
 using Zira.Presentation;
 using Zira.Services;
 using Zira.Services.Identity.Constants;
@@ -56,100 +52,32 @@ builder.Services.Configure<AuthenticationOptions>(options =>
 });
 
 var supportedCultures = new[] { "en", "bg" };
-var defaultCulture = builder.Configuration["Localization:DefaultCulture"] ?? "en";
+
+// Localization:DefaultCulture forces a language (the e2e tests use "bg").
+// Without it, the site follows the visitor's browser language and falls back to English.
+var forcedCulture = builder.Configuration["Localization:DefaultCulture"];
 
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
-    options.SetDefaultCulture(defaultCulture)
+    options.SetDefaultCulture(forcedCulture ?? "en")
         .AddSupportedCultures(supportedCultures)
         .AddSupportedUICultures(supportedCultures);
+
+    if (!string.IsNullOrEmpty(forcedCulture))
+    {
+        // Ignore the browser's Accept-Language header; the language toggle (cookie) still works
+        options.RequestCultureProviders = options.RequestCultureProviders
+            .Where(p => p is not AcceptLanguageHeaderRequestCultureProvider)
+            .ToList();
+    }
 });
 
 var app = builder.Build();
 
-var seedEmail = app.Configuration["E2E:SeedUserEmail"];
-if (!string.IsNullOrEmpty(seedEmail))
-{
-    using var scope = app.Services.CreateScope();
-    var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-    var db = scope.ServiceProvider.GetRequiredService<EntityContext>();
- 
-    if (await users.FindByEmailAsync(seedEmail) == null)
-    {
-        if (!await db.Currencies.AnyAsync(c => c.Code == "BGN"))
-        {
-            db.Currencies.Add(new Zira.Data.Models.Currency { Code = "BGN", Name = "Bulgarian Lev", Symbol = "лв." });
-            await db.SaveChangesAsync();
-        }
- 
-        var user = new ApplicationUser
-        {
-            UserName = seedEmail,
-            Email = seedEmail,
-            EmailConfirmed = true,
-            FirstName = "E2E",
-            LastName = "Tester",
-            Birthday = new DateTime(2000, 1, 1),
-            PreferredCurrencyCode = "BGN",
-        };
- 
-        var result = await users.CreateAsync(user, app.Configuration["E2E:SeedUserPassword"]!);
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException(
-                "Could not create the E2E user: " + string.Join("; ", result.Errors.Select(e => e.Description)));
-        }
- 
-        // await users.AddToRoleAsync(user, "User");
- 
-        var today = DateTime.UtcNow.Date;
-        var expenses = new (Categories Category, decimal Amount)[]
-        {
-            (Categories.Food, 320m),
-            (Categories.Utilities, 150m),
-            (Categories.Transportation, 90m),
-            (Categories.Entertainment, 60m),
-        };
-        var counter = 0;
- 
-        for (var monthsBack = 5; monthsBack >= 0; monthsBack--)
-        {
-            var monthStart = new DateTime(today.Year, today.Month, 1).AddMonths(-monthsBack);
-            var date = monthsBack == 0 ? new DateTime(Math.Min(today.Ticks, monthStart.AddDays(4).Ticks)) : monthStart.AddDays(9);
- 
-            db.Transactions.Add(new Zira.Data.Models.Transaction
-            {
-                Id = Guid.NewGuid(),
-                TransactionId = $"{date:yyyyMMdd}{++counter:D6}",
-                UserId = user.Id,
-                Type = TransactionType.Income,
-                Amount = 2000m,
-                Date = date,
-                CurrencyCode = "BGN",
-            });
- 
-            foreach (var (category, amount) in expenses)
-            {
-                db.Transactions.Add(new Zira.Data.Models.Transaction
-                {
-                    Id = Guid.NewGuid(),
-                    TransactionId = $"{date:yyyyMMdd}{++counter:D6}",
-                    UserId = user.Id,
-                    Type = TransactionType.Expense,
-                    Category = category,
-                    Amount = amount,
-                    Date = date,
-                    CurrencyCode = "BGN",
-                });
-            }
-        }
- 
-        await db.SaveChangesAsync();
-    }
-}
-
-
 await app.PrepareAsync();
+
+// Test account with sample data, only when E2E:SeedUserEmail is set (CI or a local test run)
+await E2EDataSeeder.SeedAsync(app.Services, app.Configuration);
 
 if (!app.Environment.IsDevelopment())
 {
