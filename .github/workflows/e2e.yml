@@ -103,7 +103,6 @@ jobs:
           working-directory: ${{ env.E2E_DIR }}
           wait-on: http://localhost:5148
           wait-on-timeout: 120
-          browser: chrome
  
       - name: Upload screenshots and app log
         if: failure()
