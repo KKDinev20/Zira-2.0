@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -41,15 +41,22 @@ namespace Zira.Presentation.Controllers
 
         // Get the total reminders, the reminders for the view, calculate the total pages in order to map them all in PaginatedViewModel<ReminderViewModel>
         [HttpGet("/bill-reminders")]
-        public async Task<IActionResult> BillReminders(int page = 1, int pageSize = 5)
+        public async Task<IActionResult> BillReminders(int page = 1, int pageSize = 10)
         {
             await this.SetGlobalUserInfoAsync(this.userManager, this.context);
 
             var user = await this.userManager.GetUserAsync(this.User);
+            if (user == null)
+            {
+                return this.RedirectToAction("Login", "Authentication");
+            }
 
+            pageSize = Paging.NormalizePageSize(pageSize);
             var totalReminders = await this.context.Reminders
                 .Where(r => r.UserId == user.Id)
                 .CountAsync();
+            var totalPages = Paging.TotalPages(totalReminders, pageSize);
+            page = Paging.ClampPage(page, totalPages);
 
             var reminders = await this.context.Reminders
                 .Where(r => r.UserId == user.Id)
@@ -68,8 +75,6 @@ namespace Zira.Presentation.Controllers
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
-
-            var totalPages = (int)Math.Ceiling((double)totalReminders / pageSize);
 
             var viewModel = new PaginatedViewModel<ReminderViewModel>
             {

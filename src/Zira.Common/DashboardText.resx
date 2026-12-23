@@ -130,4 +130,16 @@
     <data name="Currency" xml:space="preserve">
         <value>Валута</value>
     </data>
+    <data name="PerPage" xml:space="preserve">
+        <value>на страница</value>
+    </data>
+    <data name="PageNavigation" xml:space="preserve">
+        <value>Страници</value>
+    </data>
+    <data name="PreviousPage" xml:space="preserve">
+        <value>Предишна страница</value>
+    </data>
+    <data name="NextPage" xml:space="preserve">
+        <value>Следваща страница</value>
+    </data>
 </root>

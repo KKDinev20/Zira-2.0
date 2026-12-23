@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -100,13 +100,17 @@ namespace Zira.Presentation.Controllers
 
         // Get budgets, total budgets and total pages, and get the warnings
         [HttpGet("/view-budgets/")]
-        public async Task<IActionResult> ViewBudgets(int page = 1, int pageSize = 5)
+        public async Task<IActionResult> ViewBudgets(int page = 1, int pageSize = 10)
         {
             await this.SetGlobalUserInfoAsync(this.userManager, this.context);
             var userId = this.User.GetUserId();
-            var budgets = await this.budgetService.GetUserBudgetsAsync(userId, page, pageSize);
+
+            pageSize = Paging.NormalizePageSize(pageSize);
             var totalBudgets = await this.budgetService.GetTotalBudgetsAsync(userId);
-            var totalPages = (int)Math.Ceiling((double)totalBudgets / pageSize);
+            var totalPages = Paging.TotalPages(totalBudgets, pageSize);
+            page = Paging.ClampPage(page, totalPages);
+
+            var budgets = await this.budgetService.GetUserBudgetsAsync(userId, page, pageSize);
 
             var warnings = await this.budgetService.GetBudgetWarningsAsync(userId);
             this.TempData["BudgetWarnings"] = warnings;
@@ -116,6 +120,7 @@ namespace Zira.Presentation.Controllers
                 Budgets = budgets,
                 CurrentPage = page,
                 TotalPages = totalPages,
+                PageSize = pageSize,
             };
 
             return this.View(model);

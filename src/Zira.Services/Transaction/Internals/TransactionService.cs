@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -85,9 +85,10 @@ public class TransactionService : ITransactionService
         return transactions;
     }
 
-    public async Task<int> GetTotalTransactionRecordsAsync(Guid userId)
+    public async Task<int> GetTotalTransactionRecordsAsync(Guid userId, Categories? category = null)
     {
-        return await this.context.Transactions.CountAsync(t => t.UserId == userId);
+        return await this.context.Transactions.CountAsync(
+            t => t.UserId == userId && (category == null || t.Category == category));
     }
 
     public async Task<Data.Models.Transaction?> GetTransactionByIdAsync(Guid id, Guid userId)

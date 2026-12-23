@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Zira.Data.Enums;
@@ -13,7 +13,7 @@ public interface ITransactionService
 
     Task<List<Data.Models.Transaction>> GetUserTransactionsAsync(Guid userId);
 
-    Task<int> GetTotalTransactionRecordsAsync(Guid userId);
+    Task<int> GetTotalTransactionRecordsAsync(Guid userId, Categories? category = null);
 
     Task<Data.Models.Transaction?> GetTransactionByIdAsync(Guid id, Guid userId);
 

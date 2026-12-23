@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -83,13 +83,18 @@ public class TransactionsController : Controller
     }
 
     [HttpGet("/transactions/")]
-    public async Task<IActionResult> TransactionList(int page = 1, int pageSize = 5, Categories? category = null)
+    public async Task<IActionResult> TransactionList(int page = 1, int pageSize = 10, Categories? category = null)
     {
         await this.SetGlobalUserInfoAsync(this.userManager, this.entityContext);
         var userId = this.User.GetUserId();
 
+        // Count with the same filter as the list, then keep the page number in range
+        pageSize = Paging.NormalizePageSize(pageSize);
+        var totalRecords = await this.transactionService.GetTotalTransactionRecordsAsync(userId, category);
+        var totalPages = Paging.TotalPages(totalRecords, pageSize);
+        page = Paging.ClampPage(page, totalPages);
+
         var transactions = await this.transactionService.GetTransactionsAsync(userId, page, pageSize, category);
-        var totalRecords = await this.transactionService.GetTotalTransactionRecordsAsync(userId);
 
         this.ViewBag.SelectedCategory = category?.ToString() ?? TransactionText.AllCategories;
 
@@ -97,7 +102,8 @@ public class TransactionsController : Controller
         {
             Transactions = transactions,
             CurrentPage = page,
-            TotalPages = (int)Math.Ceiling((double)totalRecords / pageSize),
+            TotalPages = totalPages,
+            PageSize = pageSize,
             SelectedCategory = category,
         };
 

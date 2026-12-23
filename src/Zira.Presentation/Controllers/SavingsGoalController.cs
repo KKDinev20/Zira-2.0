@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -34,25 +34,29 @@ namespace Zira.Presentation.Controllers
         }
 
         [HttpGet("/savings-goals/")]
-        public async Task<IActionResult> ViewSavingsGoals(int page = 1, int pageSize = 5)
+        public async Task<IActionResult> ViewSavingsGoals(int page = 1, int pageSize = 10)
         {
             await this.SetGlobalUserInfoAsync(this.userManager, this.context);
 
-            var user = await this.userManager.GetUserAsync(this.User);
+            var userId = this.User.GetUserId();
+
+            pageSize = Paging.NormalizePageSize(pageSize);
+            var totalGoals = await this.savingsGoalService.GetTotalSavingsGoalsAsync(userId);
+            var totalPages = Paging.TotalPages(totalGoals, pageSize);
+            page = Paging.ClampPage(page, totalPages);
 
             var goals = await this.savingsGoalService.GetUserSavingsGoalsAsync(
-                user.Id,
+                userId,
                 page,
                 pageSize,
                 null);
-            var totalGoals = await this.savingsGoalService.GetTotalSavingsGoalsAsync(user.Id);
-            var totalPages = (int)Math.Ceiling((double)totalGoals / pageSize);
 
             var viewModel = new SavingsGoalListViewModel
             {
                 Goals = goals,
                 CurrentPage = page,
                 TotalPages = totalPages,
+                PageSize = pageSize,
             };
 
             return this.View(viewModel);
