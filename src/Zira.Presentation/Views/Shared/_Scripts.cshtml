@@ -3,16 +3,9 @@
 <script src="~/dashboard/assets/vendor/js/bootstrap.js"></script>
 <script src="~/dashboard/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
 <script src="~/dashboard/assets/vendor/js/menu.js"></script>
-<!-- jQuery (required for Toastr) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
-
-<!-- Toastr JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/5.0.4/signalr.min.js"></script>
 
 <!-- endbuild -->
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script src="~/dashboard/assets/vendor/libs/apex-charts/apexcharts.js"></script>
 
 <!-- Main JS -->
@@ -65,15 +58,14 @@
         toast.ariaLive = "assertive";
         toast.ariaAtomic = "true";
         
-        // Set body of the toast ${message}
-        toast.textContent  = `
+        // Markup first, then the message as plain text, so it can never be run as HTML
+        toast.innerHTML = `
         <div class="d-flex">
-            <div class="toast-body">
-                ${message}
-            </div>
+            <div class="toast-body"></div>
             <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
     `;
+        toast.querySelector(".toast-body").textContent = message;
 
         toastContainer.appendChild(toast);
 

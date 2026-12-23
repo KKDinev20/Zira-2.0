@@ -73,69 +73,64 @@
     </div>
 </div>
 
-<script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/5.0.4/signalr.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 <script>
-    $(document).ready(function () {
-        // From tempData call the title, remark, due date and amount
-        var title = '@TempData["ReminderTitle"]';
-        var remark = '@TempData["ReminderRemark"]';
-        var dueDate = '@TempData["ReminderDueDate"]';
-        var amount = '@TempData["ReminderAmount"]';
+    // Runs after the layout's scripts (Bootstrap) have loaded.
+    // User-entered values are inserted as plain text, never as HTML.
+    document.addEventListener('DOMContentLoaded', function () {
+        var created = @Html.Raw(Json.Serialize(new
+        {
+            title = TempData["ReminderTitle"]?.ToString(),
+            remark = TempData["ReminderRemark"]?.ToString(),
+            dueDate = TempData["ReminderDueDate"]?.ToString(),
+            amount = TempData["ReminderAmount"]?.ToString(),
+        }));
+        var errorMessage = @Html.Raw(Json.Serialize(TempData["ErrorMessage"]?.ToString()));
+        var currencySymbol = @Html.Raw(Json.Serialize(preferredCurrency));
 
-        
-        // create innerbody where you show the duedate, remark and amount
-        if (title) {
-            var toastHtml = `
-        <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1050;">
-            <div class="bs-toast toast fade show bg-success" role="alert" aria-live="assertive" aria-atomic="true">
+        function showToast(colorClass, heading, note, fillBody, hideAfterMs) {
+            var container = document.createElement('div');
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            container.style.zIndex = '1050';
+            container.innerHTML = `
+            <div class="bs-toast toast fade show ${colorClass}" role="alert" aria-live="assertive" aria-atomic="true">
                 <div class="toast-header">
                     <i class="bx bx-bell me-2"></i>
-                    <div class="me-auto fw-semibold">@ReminderText.ReminderCreated</div>
-                    <small>${dueDate}</small>
+                    <div class="me-auto fw-semibold"></div>
+                    <small></small>
                     <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
                 </div>
-                <div class="toast-body">
-                    <strong>${title}</strong><br>
-                    <span>@ReminderText.Remark: ${remark}</span><br>
-                    <span>@ReminderText.Amount: ${amount} @user.PreferredCurrency.Symbol</span>
-                </div>
-            </div>
-        </div>`;
+                <div class="toast-body"></div>
+            </div>`;
+            container.querySelector('.fw-semibold').textContent = heading;
+            container.querySelector('small').textContent = note;
+            fillBody(container.querySelector('.toast-body'));
+            document.body.appendChild(container);
 
-            //add to body
-            $('body').append(toastHtml);
-
-            // delete after 5000 ms
+            var toastElement = container.querySelector('.toast');
             setTimeout(function () {
-                $('.toast').toast('hide');
+                bootstrap.Toast.getOrCreateInstance(toastElement).hide();
+            }, hideAfterMs);
+        }
+
+        function addLine(parent, text, bold) {
+            var line = document.createElement(bold ? 'strong' : 'span');
+            line.textContent = text;
+            parent.appendChild(line);
+            parent.appendChild(document.createElement('br'));
+        }
+
+        if (created.title) {
+            showToast('bg-success', @Html.Raw(Json.Serialize(ReminderText.ReminderCreated)), created.dueDate || '', function (body) {
+                addLine(body, created.title, true);
+                addLine(body, @Html.Raw(Json.Serialize(ReminderText.Remark)) + ': ' + (created.remark || ''));
+                addLine(body, @Html.Raw(Json.Serialize(ReminderText.Amount)) + ': ' + (created.amount || '') + ' ' + currencySymbol);
             }, 5000);
         }
 
-        var errorMessage = '@TempData["ErrorMessage"]';
         if (errorMessage) {
-            var errorToastHtml = `
-        <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1050;">
-            <div class="bs-toast toast fade show bg-danger" role="alert" aria-live="assertive" aria-atomic="true">
-                <div class="toast-header">
-                    <i class="bx bx-bell me-2"></i>
-                    <div class="me-auto fw-semibold">@ReminderText.Error</div>
-                    <small>@ReminderText.JustNow</small>
-                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
-                </div>
-                <div class="toast-body">
-                    ${errorMessage}
-                </div>
-            </div>
-        </div>`;
-
-            $('body').append(errorToastHtml);
-
-            setTimeout(function () {
-                $('.toast').toast('hide');
+            showToast('bg-danger', @Html.Raw(Json.Serialize(ReminderText.Error)), @Html.Raw(Json.Serialize(ReminderText.JustNow)), function (body) {
+                body.textContent = errorMessage;
             }, 10000);
         }
     });
-
 </script>

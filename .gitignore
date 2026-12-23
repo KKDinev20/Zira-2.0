@@ -396,6 +396,8 @@ FodyWeavers.xsd
 
 # Custom
 appsettings.json
+# Local settings (connection string, demo account); see appsettings.Example.json
+appsettings.Development.json
 
 .idea
 .DS_Store

@@ -1,0 +1,36 @@
+/* Zira's own styles, loaded after the dashboard template's CSS */
+
+/* Tables: scroll sideways inside the card instead of pushing the page wider,
+   and keep the actions column visible while scrolling */
+.table-sticky-actions > :not(caption) > tr > :last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    /* white card behind, with the row's own tint (e.g. table-danger) painted on top */
+    background-color: var(--bs-card-bg, #fff);
+    background-image: linear-gradient(var(--bs-table-bg), var(--bs-table-bg));
+    border-left: 1px solid #d9dee3;
+}
+
+/* Long free text (notes, references) wraps instead of stretching the table */
+.table td.cell-note {
+    white-space: normal;
+    min-width: 10rem;
+    max-width: 18rem;
+    overflow-wrap: anywhere;
+}
+
+/* Progress column needs room for the bar */
+.table td.cell-progress {
+    min-width: 12rem;
+}
+
+/* Dashboard number cards: the amount shrinks with the card instead of wrapping or overflowing */
+.card-body:has(> .stat-amount) {
+    container-type: inline-size;
+}
+
+.stat-amount {
+    white-space: nowrap;
+    font-size: clamp(1rem, 11cqi, 1.375rem);
+}
