@@ -142,4 +142,7 @@
     <data name="NextPage" xml:space="preserve">
         <value>Следваща страница</value>
     </data>
+    <data name="Total" xml:space="preserve">
+        <value>Общо</value>
+    </data>
 </root>

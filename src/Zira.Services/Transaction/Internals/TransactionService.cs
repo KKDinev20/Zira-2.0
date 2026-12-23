@@ -377,9 +377,15 @@ public class TransactionService : ITransactionService
     {
         var user = await this.userManager.FindByIdAsync(userId.ToString());
         var preferredCurrency = user?.PreferredCurrencyCode ?? "BGN";
+        var now = DateTime.UtcNow;
 
+        // This month only, to match the "Spent this month" label on the dashboard
         var transactions = await this.context.Transactions
-            .Where(t => t.UserId == userId && t.Type == TransactionType.Expense && t.Category != null)
+            .Where(t => t.UserId == userId
+                        && t.Type == TransactionType.Expense
+                        && t.Category != null
+                        && t.Date.Year == now.Year
+                        && t.Date.Month == now.Month)
             .Select(t => new
             {
                 Category = t.Category.Value,

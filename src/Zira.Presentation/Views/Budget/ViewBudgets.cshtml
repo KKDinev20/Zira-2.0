@@ -51,8 +51,8 @@ Layout = "Shared/_BudgetLayout";
 
     <div class="card shadow-sm">
         <h5 class="card-header">@BudgetText.BudgetList</h5>
-        <div class="table text-nowrap">
-            <table class="table table-responsive align-content-center justify-content-center text-center">
+        <div class="table-responsive">
+            <table class="table text-nowrap text-center align-middle table-sticky-actions mb-0">
                 <thead>
                 <tr>
                     <th>@BudgetText.BudgetId</th>
@@ -89,9 +89,9 @@ Layout = "Shared/_BudgetLayout";
                     <td>
                         <strong>@budget.Category?.GetLocalizedExpenseCategory()</strong>
                     </td>
-                    <td>@budget.Amount.ToString("N2") @budget.Currency.Symbol</td>
+                    <td>@budget.Amount.ToString("N2") @budget.Currency?.Symbol</td>
                     <td>@budget.WarningThreshold%</td>
-                    <td>@budget.Remark</td>
+                    <td class="cell-note">@budget.Remark</td>
                     <td>@budget.Month.ToString("MMMM yyyy")</td>
                     <td>@spentPercentage.ToString("F2")%</td>
                     <td>

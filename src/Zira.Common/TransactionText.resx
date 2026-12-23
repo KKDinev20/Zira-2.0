@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
@@ -112,7 +112,7 @@
         <value>Скорошни транзакции</value>
     </data>
     <data name="TotalBalance" xml:space="preserve">
-        <value>Общо салдо</value>
+        <value>Общо за последните 6 месеца</value>
     </data>
     <data name="ExpensesThisWeek" xml:space="preserve">
         <value>Седмични разходи</value>

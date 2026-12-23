@@ -1,4 +1,4 @@
-﻿@inject UserManager<ApplicationUser> UserManager
+@inject UserManager<ApplicationUser> UserManager
 @inject EntityContext DbContext
 @model Zira.Services.Analytics.Models.ExpenseComparisonModel
 
@@ -23,7 +23,8 @@
             </h5>
         </div>
         <div class="card-body p-4">
-            <table class="table table-responsive" data-test="monthly-comparison-table">
+            <div class="table-responsive">
+            <table class="table text-nowrap" data-test="monthly-comparison-table">
                 <thead>
                 <tr>
                     <th class="fw-medium">@AnalyticsText.Month</th>
@@ -42,6 +43,7 @@
                 }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 
@@ -64,7 +66,8 @@
             </h5>
         </div>
         <div class="card-body p-4">
-            <table class="table" data-test="savings-rate-table">
+            <div class="table-responsive">
+            <table class="table text-nowrap" data-test="savings-rate-table">
                 <thead>
                 <tr>
                     <th>@AnalyticsText.Month</th>
@@ -81,6 +84,7 @@
                 }
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 

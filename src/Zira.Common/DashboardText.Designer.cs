@@ -436,5 +436,14 @@ namespace Zira.Common {
                 return ResourceManager.GetString("NextPage", resourceCulture);
             }
         }
+            /// <summary>
+        ///   Looks up a localized string similar to Общо.
+        /// </summary>
+        public static string Total {
+            get {
+                return ResourceManager.GetString("Total", resourceCulture);
+            }
+        }
+        
     }
 }

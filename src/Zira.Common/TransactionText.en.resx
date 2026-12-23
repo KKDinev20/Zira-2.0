@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
@@ -112,7 +112,7 @@
         <value>Recent Transactions</value>
     </data>
     <data name="TotalBalance" xml:space="preserve">
-        <value>Total Balance</value>
+        <value>Total, last 6 months</value>
     </data>
     <data name="ExpensesThisWeek" xml:space="preserve">
         <value>Weekly Expenses</value>

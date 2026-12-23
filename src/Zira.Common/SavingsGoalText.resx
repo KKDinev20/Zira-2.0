@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
@@ -86,5 +86,17 @@
     </data>
     <data name="UpdateSuccess" xml:space="preserve">
         <value>Фонда на спестяване е актуализиран успешно</value>
+    </data>
+    <data name="StatusComplete" xml:space="preserve">
+        <value>Постигната цел</value>
+    </data>
+    <data name="StatusAlmostThere" xml:space="preserve">
+        <value>Почти готово</value>
+    </data>
+    <data name="StatusInProgress" xml:space="preserve">
+        <value>В процес</value>
+    </data>
+    <data name="StatusGettingStarted" xml:space="preserve">
+        <value>Начало</value>
     </data>
 </root>

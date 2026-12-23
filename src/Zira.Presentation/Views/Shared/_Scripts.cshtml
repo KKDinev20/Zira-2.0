@@ -1,4 +1,4 @@
-﻿<script src="~/dashboard/assets/vendor/libs/jquery/jquery.js"></script>
+<script src="~/dashboard/assets/vendor/libs/jquery/jquery.js"></script>
 <script src="~/dashboard/assets/vendor/libs/popper/popper.js"></script>
 <script src="~/dashboard/assets/vendor/js/bootstrap.js"></script>
 <script src="~/dashboard/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
@@ -88,6 +88,17 @@
         console.error("Error starting SignalR connection: " + err.toString());
     });
     
+    // Action menus inside scrolling tables: position them relative to the window,
+    // so the table's scroll area doesn't cut them off
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.table-responsive [data-bs-toggle="dropdown"]').forEach(function (toggle) {
+            bootstrap.Dropdown.getOrCreateInstance(toggle, {
+                popperConfig: function (config) {
+                    return Object.assign({}, config, { strategy: 'fixed' });
+                }
+            });
+        });
+    });
 
 </script>
 

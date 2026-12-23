@@ -39,7 +39,8 @@
                         }
                         else
                         {
-                            <table class="table table-striped">
+                            <div class="table-responsive">
+                            <table class="table table-striped text-nowrap align-middle table-sticky-actions mb-0">
                                 <thead>
                                 <tr>
                                     <th>@SavingsGoalText.GoalName</th>
@@ -56,33 +57,37 @@
                                 {
                                     <tr>
                                         <td>@goal.Name</td>
-                                        <td>
-                                            <div class="progress" style="height: 32px; margin-bottom: 5px;">
-                                                @{
-                                                    var progress = (goal.CurrentAmount / goal.TargetAmount) * 100;
-                                                    var progressColorClass = progress < 30 ? "bg-danger" :
-                                                        progress < 70 ? "bg-warning" : "bg-success";
-                                                    var completionStatus = progress >= 100 ? "Complete!" :
-                                                        progress >= 70 ? "Almost there!" :
-                                                        progress >= 30 ? "In progress..." : "Getting started";
-                                                }
+                                        <td class="cell-progress">
+                                            @{
+                                                // Whole number from 0 to 100, so the CSS width is valid in every language
+                                                var progress = goal.TargetAmount > 0
+                                                    ? (int)Math.Min(100, Math.Round(goal.CurrentAmount / goal.TargetAmount * 100))
+                                                    : 0;
+                                                var progressColorClass = progress < 30 ? "bg-danger" :
+                                                    progress < 70 ? "bg-warning" : "bg-success";
+                                                var completionStatus = progress >= 100 ? SavingsGoalText.StatusComplete :
+                                                    progress >= 70 ? SavingsGoalText.StatusAlmostThere :
+                                                    progress >= 30 ? SavingsGoalText.StatusInProgress : SavingsGoalText.StatusGettingStarted;
+                                            }
+                                            <div class="progress" style="height: 24px;">
                                                 <div class="progress-bar @progressColorClass"
                                                      role="progressbar"
-                                                     style="width: @progress%; transition: width 0.3s ease-in-out;">
-                                                    <span class="sr-only">@progress.ToString("0.0")%</span>
-                                                    <span class="innerProgress text-white font-weight-bold">
-                                                        @progress.ToString("0.0")% - @completionStatus
-                                                    </span>
+                                                     style="width: @progress%; transition: width 0.3s ease-in-out;"
+                                                     aria-valuenow="@progress"
+                                                     aria-valuemin="0"
+                                                     aria-valuemax="100">
+                                                    <span class="visually-hidden">@progress%</span>
                                                 </div>
                                             </div>
+                                            <small class="d-block mt-1">@progress% · @completionStatus</small>
                                             <small class="text-muted d-block mt-2">
-                                                @goal.CurrentAmount.ToString("N2") @goal.Currency.Symbol /
-                                                @goal.TargetAmount.ToString("N2") @goal.Currency.Symbol
+                                                @goal.CurrentAmount.ToString("N2") @goal.Currency?.Symbol /
+                                                @goal.TargetAmount.ToString("N2") @goal.Currency?.Symbol
                                             </small>
                                         </td>
-                                        <td>@goal.TargetAmount.ToString("N2") @goal.Currency.Symbol</td>
-                                        <td>@goal.CurrentAmount.ToString("N2") @goal.Currency.Symbol</td>
-                                        <td>@goal.Remark</td>
+                                        <td>@goal.TargetAmount.ToString("N2") @goal.Currency?.Symbol</td>
+                                        <td>@goal.CurrentAmount.ToString("N2") @goal.Currency?.Symbol</td>
+                                        <td class="cell-note">@goal.Remark</td>
                                         <td>@goal.TargetDate?.ToString("dd/MM/yyyy")</td>
                                         <td>
                                             <div class="dropdown">
@@ -103,6 +108,7 @@
                                 }
                                 </tbody>
                             </table>
+                            </div>
 
                             <partial name="_Pagination" model="new PaginationModel(Model.CurrentPage, Model.TotalPages, Model.PageSize)" />
                         }

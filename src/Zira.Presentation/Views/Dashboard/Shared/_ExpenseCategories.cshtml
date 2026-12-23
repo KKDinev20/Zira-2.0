@@ -1,4 +1,4 @@
-﻿@inject UserManager<ApplicationUser> UserManager
+@inject UserManager<ApplicationUser> UserManager
 @model DashboardViewModel
 
 @{
@@ -101,11 +101,11 @@
                             },
                             total: {
                                 show: true,
-                                label: 'Общо',
+                                label: @Html.Raw(Json.Serialize(DashboardText.Total)),
                                 formatter: function (w) {
                                     const total = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
                                     // Fix currency Display
-                                    return total.toLocaleString() + ' @currencyCode';
+                                    return total.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' ' + @Html.Raw(Json.Serialize(Model.PreferredCurrencySymbol));
                                 }
                             }
                         }

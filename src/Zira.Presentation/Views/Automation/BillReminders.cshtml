@@ -38,7 +38,8 @@
                     <div class="card-body">
                         @if (Model.Items.Any())
                         {
-                            <table class="table table-striped">
+                            <div class="table-responsive">
+                            <table class="table table-striped text-nowrap align-middle mb-0">
                                 <thead>
                                 <tr>
                                     <th>@ReminderText.Title</th>
@@ -51,12 +52,13 @@
                                 {
                                     <tr>
                                         <td>@reminder.Title</td>
-                                        <td>@reminder.Amount.ToString("N2") @reminder.Currency.Symbol</td>
+                                        <td>@reminder.Amount.ToString("N2") @reminder.Currency?.Symbol</td>
                                         <td>@reminder.DueDate.ToShortDateString()</td>
                                     </tr>
                                 }
                                 </tbody>
                             </table>
+                            </div>
 
                             <partial name="_Pagination" model="new PaginationModel(Model.CurrentPage, Model.TotalPages, Model.PageSize)" />
                         }
