@@ -1,0 +1,13 @@
+# Only src/ and the two analyzer files are needed to build the image
+**/bin
+**/obj
+**/node_modules
+.git
+.github
+.idea
+.vs
+documents
+test
+docs
+**/appsettings.Development.json
+**/wwwroot/uploads
